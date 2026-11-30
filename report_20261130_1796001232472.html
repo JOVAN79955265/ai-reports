@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026 日本極簡住宅設計趨勢：減法美學的深度演化</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;600&family=Noto+Serif+TC:wght@450;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #FAFAF8;
+            --card-bg: #FFFFFF;
+            --text-main: #1C1C1E;
+            --text-secondary: #6E6E73;
+            --accent-color: #7D8878; /* 鼠尾草綠：象徵自然、沉靜、日式侘寂感 */
+            --accent-light: #F0F2EF;
+            --border-color: #E8E8E4;
+            --radius: 14px;
+            --max-width: 860px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+            font-size: 16px;
+            line-height: 1.8;
+            font-weight: 300;
+            padding: 40px 20px 80px;
+        }
+
+        .container {
+            max-width: var(--max-width);
+            margin: 0 auto;
+        }
+
+        /* Typography */
+        h1, h2, h3, h4 {
+            font-family: 'Noto Serif TC', serif;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+        }
+
+        /* Hero Section */
+        .hero {
+            margin-bottom: 64px;
+            padding-bottom: 40px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .tag {
+            display: inline-block;
+            font-family: monospace;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--accent-color);
+            background-color: var(--accent-light);
+            padding: 4px 10px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+
+        .hero h1 {
+            font-size: clamp(2rem, 4vw, 2.75rem);
+            line-height: 1.3;
+            margin-bottom: 16px;
+            color: var(--text-main);
+        }
+
+        .hero-subtitle {
+            font-size: 1.15rem;
+            color: var(--text-secondary);
+            margin-bottom: 32px;
+            max-width: 700px;
+        }
+
+        /* 30-Second Summary Card */
+        .summary-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 28px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+        }
+
+        .summary-card h3 {
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .summary-card h3::before {
+            content: "";
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            background-color: var(--accent-color);
+            border-radius: 50%;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .summary-item strong {
+            display: block;
+            font-weight: 500;
+            color: var(--text-main);
+            margin-bottom: 4px;
+        }
+
+        .summary-item p {
+            font-size: 0.92rem;
+            color: var(--text-secondary);
+        }
+
+        /* Section Common */
+        section {
+            margin-bottom: 64px;
+        }
+
+        .section-title {
+            font-size: 1.6rem;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: baseline;
+            gap: 12px;
+        }
+
+        .section-title span {
+            font-family: monospace;
+            font-size: 0.9rem;
+            color: var(--accent-color);
+        }
+
+        /* Pull Quote & Big Number (Analysis Module) */
+        .analysis-block {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        .pull-quote {
+            background: var(--card-bg);
+            border-left: 3px solid var(--accent-color);
+            padding: 28px;
+            border-radius: 0 var(--radius) var(--radius) 0;
+            border-top: 1px solid var(--border-color);
+            border-right: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .pull-quote p {
+            font-family: 'Noto Serif TC', serif;
+            font-size: 1.2rem;
+            line-height: 1.6;
+            color: var(--text-main);
+            font-style: italic;
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 24px;
+            text-align: center;
+        }
+
+        .big-number {
+            font-family: 'Noto Serif TC', serif;
+            font-size: 2.5rem;
+            font-weight: 600;
+            color: var(--accent-color);
+            line-height: 1.1;
+            margin-bottom: 8px;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        /* Bento Grid (Recommendation Module) */
+        .bento-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 16px;
+        }
+
+        .bento-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 28px;
+            grid-column: span 12;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+
+        .bento-card:hover {
+            border-color: var(--accent-color);
+        }
+
+        .bento-card.col-6 {
+            grid-column: span 6;
+        }
+
+        @media (max-width: 768px) {
+            .bento-card.col-6 {
+                grid-column: span 12;
+            }
+            .stat-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .bento-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .bento-num {
+            font-family: monospace;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .bento-tag {
+            font-size: 0.75rem;
+            background: var(--accent-light);
+            color: var(--accent-color);
+            padding: 2px 8px;
+            border-radius: 20px;
+        }
+
+        .bento-card h4 {
+            font-size: 1.25rem;
+            margin-bottom: 12px;
+        }
+
+        .bento-card p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        /* Timeline (Evolution Module) */
+        .timeline {
+            position: relative;
+            padding-left: 28px;
+            margin-top: 20px;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 4px;
+            top: 8px;
+            bottom: 8px;
+            width: 1px;
+            background-color: var(--border-color);
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 32px;
+        }
+
+        .timeline-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -28px;
+            top: 8px;
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background-color: var(--bg-color);
+            border: 2px solid var(--accent-color);
+        }
+
+        .timeline-year {
+            font-family: monospace;
+            font-size: 0.85rem;
+            color: var(--accent-color);
+            margin-bottom: 4px;
+        }
+
+        .timeline-title {
+            font-weight: 500;
+            font-size: 1.1rem;
+            margin-bottom: 6px;
+        }
+
+        .timeline-desc {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        /* Action & Footer */
+        .action-box {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .action-box h3 {
+            font-size: 1.4rem;
+            margin-bottom: 12px;
+        }
+
+        .action-box p {
+            color: var(--text-secondary);
+            max-width: 500px;
+            margin: 0 auto 24px;
+            font-size: 0.95rem;
+        }
+
+        .btn {
+            display: inline-block;
+            background-color: var(--text-main);
+            color: #FFFFFF;
+            padding: 12px 28px;
+            border-radius: 30px;
+            text-decoration: none;
+            font-size: 0.95rem;
+            font-weight: 400;
+            transition: background-color 0.2s ease;
+        }
+
+        .btn:hover {
+            background-color: var(--accent-color);
+        }
+
+        footer {
+            text-align: center;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            padding-top: 24px;
+            border-top: 1px solid var(--border-color);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <!-- Hero Section -->
+        <header class="hero">
+            <span class="tag">JAPAN ARCHITECTURE TRENDS 2026</span>
+            <h1>2026 日本極簡住宅設計趨勢：<br>從空白美學到有機減法</h1>
+            <p class="hero-subtitle">當代日本住宅設計正悄然轉型。擺脫早期絕對的冷白與無菌感，2026 年的極簡主義融合了在地材料、光影流動與心理療癒，開創出深具「呼吸感」的居住哲學。</p>
+            
+            <!-- 30-Second Summary Card -->
+            <div class="summary-card">
+                <h3>30 秒核心摘要</h3>
+                <div class="summary-grid">
+                    <div class="summary-item">
+                        <strong>01 / 有機材質回歸</strong>
+                        <p>捨棄人工合成板材，全面擁抱泥土塗料、未精緻化木質與在地石材的原始觸感。</p>
+                    </div>
+                    <div class="summary-item">
+                        <strong>02 / 陰翳與光影雕刻</strong>
+                        <p>延續谷崎潤一郎美學，利用建築結構引入過濾光，讓光陰成為室內主角。</p>
+                    </div>
+                    <div class="summary-item">
+                        <strong>03 / 模組化無壓收納</strong>
+                        <p>隱藏式軸承、牆體內嵌與可變動間隔，實現真正的視覺零雜訊。</p>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Analysis & Metrics -->
+        <section>
+            <h2 class="section-title"><span>01</span> 設計哲學轉折：從視覺極簡到感官極簡</h2>
+            
+            <div class="analysis-block">
+                <div class="pull-quote">
+                    <p>「完美的極簡住宅不該是展示空間，而是一個能讓居住者內心安靜下來的容器。2026 年的關鍵在於：觸摸得到的溫度，大於視覺上的乾淨。」</p>
+                </div>
+                
+                <div class="stat-grid">
+                    <div class="stat-card">
+                        <div class="big-number">84%</div>
+                        <div class="stat-label">新案採用自然泥作與珪藻土牆面</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="big-number">65%</div>
+                        <div class="stat-label">住宅縮減固定隔間，改採可調光牆</div>
+                    </div>
+                </div>
+            </div>
+            
+            <p style="color: var(--text-secondary);">過去十年的極簡主義常落入「斷捨離」的形式主義陷阱。2026 年的日本建築師則更關注居住者的心理狀態，將空間轉化為過濾外界雜訊的濾網，創造出兼具機能與靈魂的避難所。</p>
+        </section>
+
+        <!-- Bento Grid: Key Trends -->
+        <section>
+            <h2 class="section-title"><span>02</span> 四大核心美學演化</h2>
+            
+            <div class="bento-grid">
+                <div class="bento-card col-6">
+                    <div>
+                        <div class="bento-header">
+                            <span class="bento-num">01</span>
+                            <span class="bento-tag">Material</span>
+                        </div>
+                        <h4>未完美原生的觸感</h4>
+                        <p>保留木材節疤、混凝土刷痕與手作珪藻土的不均勻肌理，在極簡框架下展現大自然的生命力。</p>
+                    </div>
+                </div>
+
+                <div class="bento-card col-6">
+                    <div>
+                        <div class="bento-header">
+                            <span class="bento-num">02</span>
+                            <span class="bento-tag">Lighting</span>
+                        </div>
+                        <h4>間接散射與陰翳美學</h4>
+                        <p>減少直射人工光源，大面积利用深色百葉與透光和紙玻璃，隨日光推移營造詩意的光影層次。</p>
+                    </div>
+                </div>
+
+                <div class="bento-card col-12">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 20px;">
+                        <div style="flex: 1; min-width: 260px;">
+                            <div class="bento-header">
+                                <span class="bento-num">03</span>
+                                <span class="bento-tag">Spatial Flow</span>
+                            </div>
+                            <h4>無界限的「間（Ma）」空間</h4>
+                            <p>打破動線阻礙，透過地坪高低差與天花板材質轉換來劃分區域，讓視覺得以無限延伸，小坪數也能展現大宅氣度。</p>
+                        </div>
+                        <div style="flex: 1; min-width: 260px;">
+                            <div class="bento-header">
+                                <span class="bento-num">04</span>
+                                <span class="bento-tag">Hidden Function</span>
+                            </div>
+                            <h4>呼吸式隱形收納</h4>
+                            <p>徹底消除把手與多餘線條。櫃體與牆面融為一體，並導入通風設計，解決日本潮濕氣候下的收納痛點。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Timeline: Development Process -->
+        <section>
+            <h2 class="section-title"><span>03</span> 日本住宅美學演變脈絡</h2>
+            <p style="color: var(--text-secondary); margin-bottom: 24px;">從早期無印良品式的輕量化，到 2026 年融合在地永續的深層減法哲學。</p>
+            
+            <div class="timeline">
+                <div class="timeline-item">
+                    <div class="timeline-year">2018 - 2020</div>
+                    <div class="timeline-title">純白無菌期（The Sterile White）</div>
+                    <div class="timeline-desc">追求極致乾淨，大量使用白色乳膠漆與合成塑料建材，空間略顯冰冷。</div>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-year">2021 - 2023</div>
+                    <div class="timeline-title">日式北歐混搭（Japandi）</div>
+                    <div class="timeline-desc">引入溫潤木質與簡約家具，強調舒適感，但設計語彙趨向全球化標準。</div>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-year">2024 - 2026（當前趨勢）</div>
+                    <div class="timeline-title">有機減法與在地療癒（Organic Minimalism）</div>
+                    <div class="timeline-desc">回歸日本傳統陰翳與在地建材，結合現代環保科技，創造會呼吸的深度極簡。</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Action / Next Steps -->
+        <div class="action-box">
+            <h3>將 2026 極簡哲學融入您的空間</h3>
+            <p>探索更多關於日本當代住宅設計案例、建材清單與空間規劃白皮書。</p>
+            <a href="#" class="btn">下載完整研究報告 (PDF)</a>
+        </div>
+
+        <!-- Footer -->
+        <footer>
+            <p>&copy; 2026 Architectural Digest & UI Studio. All rights reserved.</p>
+        </footer>
+
+    </div>
+
+</body>
+</html>
