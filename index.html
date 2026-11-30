@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 企劃與文案助手</title>
+  <style>
+    :root {
+      --bg: #F5F5F7;
+      --surface: #FFFFFF;
+      --surface-muted: #E8E8ED;
+      --text: #1D1D1F;
+      --text-secondary: #6E6E73;
+      --text-tertiary: #86868B;
+      --accent: #0071E3;
+      --accent-hover: #0077ED;
+      --accent-ring: rgba(0, 113, 227, 0.18);
+      --border: rgba(0, 0, 0, 0.06);
+      --input-border: #D2D2D7;
+      --success-bg: #E8F7EE;
+      --success-text: #1E7E45;
+      --danger: #D93025;
+      --danger-bg: #FDECEC;
+      --shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
+      --radius-lg: 20px;
+      --radius-md: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Noto Sans TC", "PingFang TC", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 32px 16px 56px;
+    }
+    .container { max-width: 580px; margin: 0 auto; }
+
+    header { margin-bottom: 24px; padding: 0 4px; }
+    .eyebrow {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    header h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
+    header p { font-size: 14px; color: var(--text-secondary); margin-top: 6px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      background: var(--surface-muted);
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 22px;
+    }
+    .mode-btn {
+      border: none;
+      background: transparent;
+      padding: 9px 12px;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .mode-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .field { margin-bottom: 18px; }
+    label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+    .label-hint { font-size: 12px; font-weight: 400; color: var(--text-tertiary); }
+
+    input[type="text"], textarea {
+      width: 100%;
+      border: 1px solid var(--input-border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      font-size: 15px;
+      font-family: inherit;
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    input[type="text"]::placeholder, textarea::placeholder { color: #A1A1A6; }
+    input[type="text"]:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-ring);
+    }
+    textarea { min-height: 132px; resize: vertical; line-height: 1.65; }
+
+    .submit-btn {
+      width: 100%;
+      background: var(--accent);
+      color: #FFFFFF;
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 13px 16px;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      transition: background-color 0.2s ease, transform 0.1s ease, opacity 0.2s ease;
+    }
+    .submit-btn:hover:not(:disabled) { background: var(--accent-hover); }
+    .submit-btn:active:not(:disabled) { transform: scale(0.99); }
+    .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .toast {
+      display: none;
+      margin-top: 14px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      background: var(--success-bg);
+      color: var(--success-text);
+      font-size: 13px;
+      font-weight: 500;
+      text-align: center;
+    }
+
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .section-title h2 { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+    .refresh-btn {
+      background: transparent;
+      border: none;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 4px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .refresh-btn:hover { background: rgba(0, 113, 227, 0.08); }
+
+    .empty-state {
+      font-size: 14px;
+      color: var(--text-tertiary);
+      text-align: center;
+      padding: 20px 0;
+    }
+
+    .task-item {
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .task-item:last-child { border-bottom: none; padding-bottom: 2px; }
+    .task-info { flex: 1; min-width: 0; }
+    .task-topic { font-size: 15px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .task-meta { font-size: 12px; color: var(--text-tertiary); margin-top: 3px; }
+    .task-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+      text-decoration: none;
+      transition: opacity 0.15s ease;
+    }
+    .badge-pending { background: var(--bg); color: var(--text-secondary); }
+    .badge-done { background: var(--accent); color: #FFFFFF; }
+    .badge-done:hover { opacity: 0.88; }
+    .badge-err { background: var(--danger-bg); color: var(--danger); }
+
+    .del-btn {
+      background: transparent;
+      border: none;
+      color: #C7C7CC;
+      font-size: 15px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .del-btn:hover { color: var(--danger); background: var(--danger-bg); }
+
+    @media (max-width: 480px) {
+      body { padding: 20px 14px 44px; }
+      header h1 { font-size: 24px; }
+      .card { padding: 20px 18px; border-radius: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="eyebrow">AI WORKSPACE</span>
+      <h1>AI 企劃與文案助手</h1>
+      <p>電腦與手機皆可直接派單，完成後於下方開啟成果</p>
+    </header>
+
+    <div class="card">
+      <div class="mode-switch" role="tablist" aria-label="任務類型">
+        <button class="mode-btn active" id="btnCopy" role="tab" aria-selected="true" onclick="setMode('個案文案')">個案文案</button>
+        <button class="mode-btn" id="btnResearch" role="tab" aria-selected="false" onclick="setMode('一般研究')">一般研究</button>
+      </div>
+
+      <div class="field">
+        <label for="topic" id="topicLabel">案名 / 任務主題</label>
+        <input type="text" id="topic" placeholder="例如：夏朶左岸 社群主打文案" autocomplete="off">
+      </div>
+
+      <div class="field" id="sourceGroup">
+        <label for="sourceData">
+          <span>個案資料</span>
+          <span class="label-hint">留空將自動抓取雲端「個案資料夾」</span>
+        </label>
+        <textarea id="sourceData" placeholder="直接貼上建案特色、坪數、地段優勢或 Google 文件連結；若資料已放在雲端「個案資料夾」，留空即可自動讀取..."></textarea>
+      </div>
+
+      <button class="submit-btn" id="submitBtn" onclick="handleSubmit()">送出任務</button>
+      <div class="toast" id="toast" role="status">✓ 已加入排程，完成後將顯示於下方列表</div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <h2>近期任務與成果</h2>
+        <button class="refresh-btn" onclick="loadTasks()">↻ 重新整理</button>
+      </div>
+      <div id="taskList"><p class="empty-state">載入中...</p></div>
+    </div>
+  </div>
+
+  <script>
+    // 你的 Google Apps Script 網頁應用程式網址
+    const API_URL = 'https://script.google.com/macros/s/AKfycbz_dCXrCvYXwoJiZHC5-nNZVgsmV_b7vNWhYP0kGHqV61HUv7j4iNKERZHeV4-qG6tn9A/exec';
+    let currentMode = '個案文案';
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      const isCopy = mode === '個案文案';
+      document.getElementById('btnCopy').classList.toggle('active', isCopy);
+      document.getElementById('btnCopy').setAttribute('aria-selected', isCopy);
+      document.getElementById('btnResearch').classList.toggle('active', !isCopy);
+      document.getElementById('btnResearch').setAttribute('aria-selected', !isCopy);
+      document.getElementById('sourceGroup').style.display = isCopy ? 'block' : 'none';
+      document.getElementById('topic').placeholder = isCopy
+        ? '例如：夏朶左岸 社群主打文案'
+        : '例如：2026年東京必去景點TOP3';
+    }
+
+    async function handleSubmit() {
+      const topic = document.getElementById('topic').value.trim();
+      const sourceData = document.getElementById('sourceData').value.trim();
+      if (!topic) {
+        alert('請先輸入案名或主題');
+        document.getElementById('topic').focus();
+        return;
+      }
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.innerText = '送出中...';
+
+      const finalSource = currentMode === '個案文案'
+        ? (sourceData || '自動抓取雲端資料')
+        : '';
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            source: 'web_panel',
+            action: 'submit',
+            taskType: currentMode,
+            topic: topic,
+            sourceData: finalSource
+          })
+        });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || '送出失敗');
+
+        document.getElementById('topic').value = '';
+        document.getElementById('sourceData').value = '';
+        const toast = document.getElementById('toast');
+        toast.style.display = 'block';
+        setTimeout(() => { toast.style.display = 'none'; }, 3500);
+        loadTasks();
+      } catch (err) {
+        alert('送出失敗：' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = '送出任務';
+      }
+    }
+
+    async function loadTasks() {
+      const list = document.getElementById('taskList');
+      try {
+        const res = await fetch(`${API_URL}?action=list`);
+        const data = await res.json();
+        const tasks = data.tasks || [];
+
+        if (!tasks.length) {
+          list.innerHTML = '<p class="empty-state">目前還沒有任務記錄</p>';
+          return;
+        }
+
+        list.innerHTML = tasks.map(t => {
+          const safeTopic = escapeHtml(t.topic);
+          const safeType = escapeHtml(t.type);
+          const safeTime = escapeHtml(t.time);
+          const safeStatus = escapeHtml(t.status);
+
+          let actionHtml = '<span class="badge badge-pending">排程中</span>';
+          if (t.status === '已完成' && t.url) {
+            actionHtml = `<a class="badge badge-done" href="${escapeHtml(t.url)}" target="_blank" rel="noopener noreferrer">開啟成果 ↗</a>`;
+          } else if ((t.status || '').includes('失敗')) {
+            actionHtml = `<span class="badge badge-err" title="${safeStatus}">執行失敗</span>`;
+          }
+
+          return `
+            <div class="task-item">
+              <div class="task-info">
+                <div class="task-topic" title="${safeTopic}">${safeTopic}</div>
+                <div class="task-meta">${safeType}${safeTime ? ' · ' + safeTime : ''}</div>
+              </div>
+              <div class="task-actions">
+                ${actionHtml}
+                <button class="del-btn" title="刪除任務" data-row="${t.row}" data-topic="${safeTopic}" onclick="handleDelete(this)">✕</button>
+              </div>
+            </div>`;
+        }).join('');
+      } catch (err) {
+        list.innerHTML = `<p class="empty-state">載入失敗：${escapeHtml(err.message)}</p>`;
+      }
+    }
+
+    async function handleDelete(btnEl) {
+      const row = Number(btnEl.getAttribute('data-row'));
+      const topic = btnEl.getAttribute('data-topic');
+      if (!confirm(`確定要刪除「${topic}」嗎？`)) return;
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            source: 'web_panel',
+            action: 'delete',
+            row: row
+          })
+        });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || '刪除失敗');
+        loadTasks();
+      } catch (err) {
+        alert('刪除失敗：' + err.message);
+      }
+    }
+
+    loadTasks();
+  </script>
+</body>
+</html>
