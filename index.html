@@ -58,6 +58,68 @@
       box-shadow: var(--shadow);
     }
 
+    /* Usage Dashboard */
+    .usage-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .usage-header h2 { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+    .usage-sub { font-size: 12px; color: var(--text-tertiary); }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .metric-box {
+      background: var(--bg);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+    .metric-label { font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; }
+    .metric-value { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; color: var(--text); }
+    .metric-unit { font-size: 12px; font-weight: 500; color: var(--text-tertiary); margin-left: 2px; }
+
+    .progress-wrap { margin-bottom: 12px; }
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+    .progress-bar {
+      width: 100%;
+      height: 7px;
+      background: var(--surface-muted);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+
+    .route-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .route-pill {
+      background: var(--bg);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    /* Mode Switch */
     .mode-switch {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -219,6 +281,7 @@
       body { padding: 20px 14px 44px; }
       header h1 { font-size: 24px; }
       .card { padding: 20px 18px; border-radius: 18px; }
+      .metrics-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -227,9 +290,48 @@
     <header>
       <span class="eyebrow">AI WORKSPACE</span>
       <h1>AI 企劃與文案助手</h1>
-      <p>電腦與手機皆可直接派單，完成後於下方開啟成果</p>
+      <p>電腦與手機皆可直接派單，即時掌握用量與成果</p>
     </header>
 
+    <!-- 用量儀表板 -->
+    <div class="card">
+      <div class="usage-header">
+        <h2>使用額度儀表板</h2>
+        <span class="usage-sub">自動同步試算表「用量紀錄」</span>
+      </div>
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <div class="metric-label">今日 Gemini 呼叫</div>
+          <div class="metric-value"><span id="mTodayCalls">-</span><span class="metric-unit">次</span></div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">本月 Gemini 呼叫</div>
+          <div class="metric-value"><span id="mMonthCalls">-</span><span class="metric-unit">次</span></div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">本月 Token 消耗</div>
+          <div class="metric-value"><span id="mMonthTokens">-</span></div>
+        </div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-label">
+          <span>本月 LINE 主動推播額度</span>
+          <span id="mLineText">- / 200 則</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="mLineBar"></div>
+        </div>
+      </div>
+
+      <div class="route-pills">
+        <span class="route-pill">💬 LINE 對話：<strong id="rChat">0</strong></span>
+        <span class="route-pill">🌐 研究報告：<strong id="rReport">0</strong></span>
+        <span class="route-pill">✍️ 個案文案：<strong id="rCopy">0</strong></span>
+      </div>
+    </div>
+
+    <!-- 派單表單 -->
     <div class="card">
       <div class="mode-switch" role="tablist" aria-label="任務類型">
         <button class="mode-btn active" id="btnCopy" role="tab" aria-selected="true" onclick="setMode('個案文案')">個案文案</button>
@@ -253,6 +355,7 @@
       <div class="toast" id="toast" role="status">✓ 已加入排程，完成後將顯示於下方列表</div>
     </div>
 
+    <!-- 近期任務 -->
     <div class="card">
       <div class="section-title">
         <h2>近期任務與成果</h2>
@@ -263,7 +366,6 @@
   </div>
 
   <script>
-    // 你的 Google Apps Script 網頁應用程式網址
     const API_URL = 'https://script.google.com/macros/s/AKfycbz_dCXrCvYXwoJiZHC5-nNZVgsmV_b7vNWhYP0kGHqV61HUv7j4iNKERZHeV4-qG6tn9A/exec';
     let currentMode = '個案文案';
 
@@ -274,6 +376,33 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+
+    function formatTokens(n) {
+      if (!n) return '0';
+      if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+      if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
+      return String(n);
+    }
+
+    function renderUsage(u) {
+      if (!u) return;
+      document.getElementById('mTodayCalls').innerText = u.todayGeminiCalls || 0;
+      document.getElementById('mMonthCalls').innerText = u.monthGeminiCalls || 0;
+      document.getElementById('mMonthTokens').innerText = formatTokens(u.monthTokens || 0);
+
+      const used = u.monthLinePush || 0;
+      const limit = u.linePushLimit || 200;
+      const pct = Math.min(100, Math.round((used / limit) * 100));
+      document.getElementById('mLineText').innerText = `${used} / ${limit} 則 (${pct}%)`;
+      const bar = document.getElementById('mLineBar');
+      bar.style.width = pct + '%';
+      bar.style.background = pct >= 85 ? '#D93025' : '#0071E3';
+
+      const r = u.routes || {};
+      document.getElementById('rChat').innerText = r.chat || 0;
+      document.getElementById('rReport').innerText = r.report || 0;
+      document.getElementById('rCopy').innerText = r.copywriting || 0;
     }
 
     function setMode(mode) {
@@ -340,8 +469,9 @@
       try {
         const res = await fetch(`${API_URL}?action=list`);
         const data = await res.json();
-        const tasks = data.tasks || [];
+        renderUsage(data.usage);
 
+        const tasks = data.tasks || [];
         if (!tasks.length) {
           list.innerHTML = '<p class="empty-state">目前還沒有任務記錄</p>';
           return;
