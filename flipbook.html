@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>📖 3D 翻頁電子書線上生成器</title>
+<script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Noto Sans TC", sans-serif;
+    background: #0f1115; color: #f4f4f5;
+    min-height: 100vh; display: flex; flex-direction: column;
+  }
+  header {
+    height: 58px; padding: 0 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(20, 22, 28, 0.9); backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  header .brand { font-size: 16px; font-weight: 700; letter-spacing: 0.02em; display: flex; align-items: center; gap: 8px; }
+  header .badge { font-size: 11px; background: rgba(59,130,246,0.18); color: #60a5fa; padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(59,130,246,0.3); }
+
+  main {
+    flex: 1; display: grid; grid-template-columns: 360px 1fr;
+    min-height: calc(100vh - 58px);
+  }
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; }
+  }
+
+  /* Left Panel */
+  aside {
+    background: #161920; border-right: 1px solid rgba(255,255,255,0.07);
+    padding: 20px; display: flex; flex-direction: column; gap: 16px;
+    overflow-y: auto;
+  }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 12px; color: #a1a1aa; font-weight: 600; }
+  input[type="text"], select {
+    background: #0f1115; color: #fff; border: 1px solid #2e3340;
+    border-radius: 8px; padding: 9px 12px; font-size: 14px; outline: none;
+  }
+  input[type="text"]:focus, select:focus { border-color: #3b82f6; }
+
+  .dropzone {
+    border: 1.5px dashed #3b4252; border-radius: 12px;
+    padding: 18px 14px; text-align: center; cursor: pointer;
+    background: rgba(255,255,255,0.02); transition: all 0.18s;
+  }
+  .dropzone:hover, .dropzone.drag { border-color: #3b82f6; background: rgba(59,130,246,0.08); }
+  .dropzone p { font-size: 13px; color: #d4d4d8; margin-bottom: 4px; }
+  .dropzone small { font-size: 11px; color: #71717a; }
+
+  .cover-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .mini-drop {
+    border: 1px dashed #3b4252; border-radius: 10px; padding: 10px;
+    text-align: center; cursor: pointer; font-size: 12px; color: #a1a1aa;
+    background: rgba(255,255,255,0.02);
+  }
+  .mini-drop:hover { border-color: #c4a97a; color: #f4f4f5; }
+  .mini-drop.ok { border-color: #22c55e; color: #86efac; background: rgba(34,197,94,0.08); }
+
+  .check-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #d4d4d8; cursor: pointer; }
+  .file-list {
+    max-height: 110px; overflow-y: auto; font-size: 12px; color: #9ca3af;
+    background: #0f1115; border-radius: 8px; padding: 8px 10px; border: 1px solid #262a34;
+    display: none;
+  }
+  .file-list.show { display: block; }
+
+  .btn {
+    width: 100%; padding: 11px 16px; border-radius: 10px; border: none;
+    font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.15s;
+  }
+  .btn-primary { background: #2563eb; color: #fff; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-success { background: #16a34a; color: #fff; }
+  .btn-success:hover { background: #15803d; }
+  .btn-success:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Right Preview Stage */
+  section.preview {
+    position: relative; display: flex; flex-direction: column;
+    background: radial-gradient(circle at center, #2a2e36 0%, #13151a 100%);
+    overflow: hidden; min-height: 520px;
+  }
+  #stage {
+    flex: 1; position: relative; display: flex; align-items: center; justify-content: center;
+    padding: 20px; overflow: hidden;
+  }
+  #emptyHint {
+    text-align: center; color: #71717a; max-width: 340px; line-height: 1.7;
+  }
+  #emptyHint .icon { font-size: 46px; margin-bottom: 10px; }
+  .side-btn {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    width: 42px; height: 64px; border-radius: 10px;
+    background: rgba(0,0,0,0.4); color: #fff; border: 1px solid rgba(255,255,255,0.12);
+    font-size: 22px; cursor: pointer; z-index: 10; display: none;
+    align-items: center; justify-content: center;
+  }
+  .side-btn:hover { background: rgba(0,0,0,0.7); }
+  #prevBtn { left: 16px; }
+  #nextBtn { right: 16px; }
+
+  .preview-bar {
+    height: 50px; background: rgba(16,18,22,0.85);
+    border-top: 1px solid rgba(255,255,255,0.07);
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    font-size: 13px; color: #a1a1aa;
+  }
+  .sm-btn {
+    background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.12);
+    padding: 5px 12px; border-radius: 7px; cursor: pointer; font-size: 12px;
+  }
+  .sm-btn:hover { background: rgba(255,255,255,0.16); }
+  #statusMsg { font-size: 12px; color: #60a5fa; text-align: center; min-height: 18px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">📖 3D 翻頁電子書線上生成器 <span class="badge">零閃爍 Canvas 引擎</span></div>
+  <div style="font-size:12px;color:#9ca3af;">免安裝・免登入・瀏覽器本機處理</div>
+</header>
+
+<main>
+  <aside>
+    <div class="field">
+      <label>電子書標題</label>
+      <input type="text" id="bookTitle" value="我的建案電子書" placeholder="輸入建案或電子書名稱">
+    </div>
+    <div class="field">
+      <label>副標題（自動封面用）</label>
+      <input type="text" id="bookSub" value="Digital Brochure" placeholder="例如：2026 全新落成">
+    </div>
+    <div class="field">
+      <label>頁面比例</label>
+      <select id="pageRatio">
+        <option value="900x1200">直式書本 (3:4)</option>
+        <option value="1200x900">橫式簡報 (4:3)</option>
+        <option value="1000x1000">正方形 (1:1)</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>1. 上傳內頁圖片（可多選，依數字編號排序）或 PDF</label>
+      <div class="dropzone" id="mainDrop" onclick="document.getElementById('mainInput').click()">
+        <p>📂 點擊或拖拉圖片 / PDF 到這裡</p>
+        <small>支援 JPG / PNG / WEBP / PDF</small>
+      </div>
+      <input type="file" id="mainInput" multiple accept="image/*,.pdf" style="display:none">
+      <div class="file-list" id="fileList"></div>
+    </div>
+
+    <div class="field">
+      <label>2. 自訂封面與封底（選用）</label>
+      <div class="cover-row">
+        <div class="mini-drop" id="frontDrop" onclick="document.getElementById('frontInput').click()">📘 自訂封面</div>
+        <div class="mini-drop" id="backDrop" onclick="document.getElementById('backInput').click()">📕 自訂封底</div>
+      </div>
+      <input type="file" id="frontInput" accept="image/*" style="display:none">
+      <input type="file" id="backInput" accept="image/*" style="display:none">
+    </div>
+
+    <label class="check-row">
+      <input type="checkbox" id="autoCover" checked>
+      若未上傳自訂封面，自動產生質感封面與封底
+    </label>
+
+    <div id="statusMsg"></div>
+    <button class="btn btn-primary" id="buildBtn" disabled onclick="buildFlipbook()">✨ 立即生成 3D 翻頁預覽</button>
+    <button class="btn btn-success" id="downloadBtn" disabled onclick="downloadHtml()">⬇️ 下載獨立電子書 HTML</button>
+  </aside>
+
+  <section class="preview">
+    <div id="stage">
+      <div id="emptyHint">
+        <div class="icon">📚</div>
+        <div>在左側上傳圖片或 PDF 後<br>這裡會即時呈現 60fps 擬真 3D 翻書效果<br>完成後可一鍵下載獨立網頁檔，直接丟 LINE 開啟！</div>
+      </div>
+      <button id="prevBtn" class="side-btn" onclick="flipObj?.flipPrev()">‹</button>
+      <div id="bookMount"></div>
+      <button id="nextBtn" class="side-btn" onclick="flipObj?.flipNext()">›</button>
+    </div>
+    <div class="preview-bar">
+      <button class="sm-btn" onclick="flipObj?.flip(0)">|◀ 首頁</button>
+      <button class="sm-btn" onclick="flipObj?.flipPrev()">◀ 上一頁</button>
+      <span id="pageInfo">0 / 0</span>
+      <button class="sm-btn" onclick="flipObj?.flipNext()">下一頁 ▶</button>
+      <button class="sm-btn" onclick="flipObj?.flip(finalImages.length - 1)">尾頁 ▶|</button>
+    </div>
+  </section>
+</main>
+
+<script>
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  let uploadedFiles = [];
+  let frontFile = null;
+  let backFile = null;
+  let finalImages = [];
+  let finalLabels = [];
+  let flipObj = null;
+
+  const natSort = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+
+  // Main file upload + drag & drop
+  const mainDrop = document.getElementById('mainDrop');
+  const mainInput = document.getElementById('mainInput');
+  mainDrop.addEventListener('dragover', e => { e.preventDefault(); mainDrop.classList.add('drag'); });
+  mainDrop.addEventListener('dragleave', () => mainDrop.classList.remove('drag'));
+  mainDrop.addEventListener('drop', e => {
+    e.preventDefault(); mainDrop.classList.remove('drag');
+    handleMainFiles(e.dataTransfer.files);
+  });
+  mainInput.addEventListener('change', e => handleMainFiles(e.target.files));
+
+  function handleMainFiles(fileList) {
+    uploadedFiles = Array.from(fileList).sort(natSort);
+    const listEl = document.getElementById('fileList');
+    if (uploadedFiles.length) {
+      listEl.classList.add('show');
+      listEl.innerHTML = uploadedFiles.map((f, i) => `${i + 1}. ${f.name}`).join('<br>');
+      document.getElementById('buildBtn').disabled = false;
+      document.getElementById('statusMsg').textContent = `已選取 ${uploadedFiles.length} 個檔案（已依編號排序）`;
+    }
+  }
+
+  document.getElementById('frontInput').addEventListener('change', e => {
+    if (e.target.files[0]) {
+      frontFile = e.target.files[0];
+      const el = document.getElementById('frontDrop');
+      el.classList.add('ok'); el.textContent = '✅ 封面：' + frontFile.name.slice(0, 10);
+    }
+  });
+  document.getElementById('backInput').addEventListener('change', e => {
+    if (e.target.files[0]) {
+      backFile = e.target.files[0];
+      const el = document.getElementById('backDrop');
+      el.classList.add('ok'); el.textContent = '✅ 封底：' + backFile.name.slice(0, 10);
+    }
+  });
+
+  function getDims() {
+    const [w, h] = document.getElementById('pageRatio').value.split('x').map(Number);
+    return { w, h };
+  }
+
+  function renderImgToCanvas(img, w, h) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+    const scale = Math.min(w / img.width, h / img.height);
+    const dw = img.width * scale, dh = img.height * scale;
+    ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+    return c.toDataURL('image/jpeg', 0.82);
+  }
+
+  function fileToDataUrl(file, w, h) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => resolve(renderImgToCanvas(img, w, h));
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function makeCoverDataUrl(title, sub, w, h, isBack) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = isBack ? '#16181e' : '#1a1d24';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#c4a97a'; ctx.lineWidth = 3;
+    ctx.strokeRect(48, 48, w - 96, h - 96);
+    ctx.strokeStyle = 'rgba(196,169,122,0.35)'; ctx.lineWidth = 1;
+    ctx.strokeRect(58, 58, w - 116, h - 116);
+    ctx.fillStyle = '#f4f1ea'; ctx.textAlign = 'center';
+    ctx.font = 'bold 48px "Noto Sans TC", sans-serif';
+    ctx.fillText(title, w / 2, h / 2 - 16);
+    ctx.fillStyle = '#c4a97a';
+    ctx.fillRect(w / 2 - 50, h / 2 + 12, 100, 3);
+    if (sub) {
+      ctx.fillStyle = '#b4afa5';
+      ctx.font = '22px "Noto Sans TC", sans-serif';
+      ctx.fillText(sub, w / 2, h / 2 + 54);
+    }
+    return c.toDataURL('image/jpeg', 0.85);
+  }
+
+  function makeBlankDataUrl(w, h) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fafaf8'; ctx.fillRect(0, 0, w, h);
+    return c.toDataURL('image/jpeg', 0.8);
+  }
+
+  async function buildFlipbook() {
+    const status = document.getElementById('statusMsg');
+    status.textContent = '⏳ 正在處理頁面並生成 3D 電子書...';
+    const { w, h } = getDims();
+    const title = document.getElementById('bookTitle').value.trim() || '我的電子書';
+    const sub = document.getElementById('bookSub').value.trim();
+    const autoCover = document.getElementById('autoCover').checked;
+
+    const innerImgs = [];
+    const innerLabels = [];
+
+    const pdfFile = uploadedFiles.find(f => f.name.toLowerCase().endsWith('.pdf'));
+    if (pdfFile) {
+      const buf = await pdfFile.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+      for (let p = 1; p <= pdf.numPages; p++) {
+        status.textContent = `⏳ 正在轉換 PDF 第 ${p} / ${pdf.numPages} 頁...`;
+        const page = await pdf.getPage(p);
+        const vp = page.getViewport({ scale: 1.8 });
+        const tmp = document.createElement('canvas');
+        tmp.width = vp.width; tmp.height = vp.height;
+        await page.render({ canvasContext: tmp.getContext('2d'), viewport: vp }).promise;
+        const img = new Image();
+        await new Promise(r => { img.onload = r; img.src = tmp.toDataURL('image/jpeg', 0.9); });
+        innerImgs.push(renderImgToCanvas(img, w, h));
+        innerLabels.push(`第 ${p} 頁`);
+      }
+    } else {
+      for (let i = 0; i < uploadedFiles.length; i++) {
+        status.textContent = `⏳ 正在處理圖片 ${i + 1} / ${uploadedFiles.length}...`;
+        innerImgs.push(await fileToDataUrl(uploadedFiles[i], w, h));
+        innerLabels.push(uploadedFiles[i].name.replace(/\.[^.]+$/, ''));
+      }
+    }
+
+    const blank = makeBlankDataUrl(w, h);
+    const customFront = frontFile ? await fileToDataUrl(frontFile, w, h) : null;
+    const customBack = backFile ? await fileToDataUrl(backFile, w, h) : null;
+
+    if (customFront || customBack || autoCover) {
+      const cover = customFront || makeCoverDataUrl(title, sub, w, h, false);
+      const back = customBack || makeCoverDataUrl('感謝閱覽', `${title} ｜ Thank You`, w, h, true);
+      if (innerImgs.length % 2 === 1) { innerImgs.push(blank); innerLabels.push('留白頁'); }
+      finalImages = [cover, ...innerImgs, back];
+      finalLabels = ['首頁（封面）', ...innerLabels, '尾頁（封底）'];
+    } else {
+      if (innerImgs.length >= 3 && innerImgs.length % 2 === 1) {
+        innerImgs.splice(innerImgs.length - 1, 0, blank);
+        innerLabels.splice(innerLabels.length - 1, 0, '留白頁');
+      }
+      finalImages = innerImgs;
+      finalLabels = innerLabels;
+    }
+
+    renderPreview(w, h);
+    document.getElementById('downloadBtn').disabled = false;
+    status.textContent = `✅ 生成完成！共 ${finalImages.length} 頁（可直接翻頁預覽或下載）`;
+  }
+
+  function renderPreview(w, h) {
+    document.getElementById('emptyHint').style.display = 'none';
+    document.getElementById('prevBtn').style.display = 'flex';
+    document.getElementById('nextBtn').style.display = 'flex';
+    const mount = document.getElementById('bookMount');
+    mount.innerHTML = '<div id="bookEl"></div>';
+
+    const stage = document.getElementById('stage');
+    const isMobile = window.innerWidth < 768;
+    const availW = stage.clientWidth - (isMobile ? 24 : 110);
+    const availH = stage.clientHeight - 24;
+    const ratio = w / h;
+    let pageH = availH, pageW = Math.round(pageH * ratio);
+    if (!isMobile && pageW * 2 > availW) { pageW = Math.floor(availW / 2); pageH = Math.round(pageW / ratio); }
+    else if (isMobile && pageW > availW) { pageW = availW; pageH = Math.round(pageW / ratio); }
+
+    flipObj = new St.PageFlip(document.getElementById('bookEl'), {
+      width: pageW, height: pageH, size: 'fixed', showCover: true, usePortrait: isMobile,
+      flippingTime: 650, maxShadowOpacity: 0.45, drawShadow: true, autoSize: true,
+      useMouseEvents: true, swipeDistance: 25, showPageCorners: true, mobileScrollSupport: false
+    });
+    flipObj.loadFromImages(finalImages);
+    document.getElementById('pageInfo').textContent = `1 / ${finalImages.length}`;
+    flipObj.on('flip', e => {
+      document.getElementById('pageInfo').textContent = `${e.data + 1} / ${finalImages.length}`;
+    });
+  }
+
+  function downloadHtml() {
+    const title = document.getElementById('bookTitle').value.trim() || '我的電子書';
+    const { w, h } = getDims();
+    const ratioStr = `${w} / ${h}`;
+    const total = finalImages.length;
+    const outHtml = `<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>${title}</title><script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.min.js"><\/script><style>*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}html,body{width:100%;height:100%;overflow:hidden;background:radial-gradient(circle at center,#2d3138 0%,#16181c 100%);color:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif}body{display:flex;flex-direction:column}header{height:46px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:rgba(18,20,24,.72);backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.07);z-index:20}header h1{font-size:14px;font-weight:600}#stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}#bookWrap{transition:transform .28s ease;will-change:transform}#book{box-shadow:0 22px 60px rgba(0,0,0,.65)}.side-btn{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:64px;border-radius:10px;background:rgba(0,0,0,.35);color:#fff;border:1px solid rgba(255,255,255,.12);font-size:22px;cursor:pointer;z-index:15}#prevSide{left:12px}#nextSide{right:12px}footer{height:54px;flex-shrink:0;display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(18,20,24,.85);border-top:1px solid rgba(255,255,255,.07);z-index:20}.tb-btn{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.12);height:34px;padding:0 11px;border-radius:8px;cursor:pointer;font-size:13px}#pageBadge{font-size:13px;color:#d4d4d8;padding:0 10px}</style></head><body><header><h1>📖 ${title}</h1><div style="display:flex;gap:8px"><button class="tb-btn" id="zBtn" onclick="tz()">🔍 放大</button><button class="tb-btn" onclick="document.documentElement.requestFullscreen?.()">⛶</button></div></header><div id="stage"><button id="prevSide" class="side-btn" onclick="pf.flipPrev()">‹</button><div id="bookWrap"><div id="book"></div></div><button id="nextSide" class="side-btn" onclick="pf.flipNext()">›</button></div><footer><button class="tb-btn" onclick="pf.flip(0)">|◀ 首頁</button><button class="tb-btn" onclick="pf.flipPrev()">◀ 上一頁</button><span id="pageBadge">1 / ${total}</span><button class="tb-btn" onclick="pf.flipNext()">下一頁 ▶</button><button class="tb-btn" onclick="pf.flip(${total - 1})">尾頁 ▶|</button></footer><script>const IMAGES=${JSON.stringify(finalImages)};let pf,z=false;Promise.all(IMAGES.map(s=>new Promise(r=>{const i=new Image();i.onload=i.onerror=()=>r();i.src=s;}))).then(()=>{const m=window.innerWidth<768,aw=window.innerWidth-(m?24:120),ah=window.innerHeight-128,rt=${ratioStr};let ph=ah,pw=Math.round(ph*rt);if(!m&&pw*2>aw){pw=Math.floor(aw/2);ph=Math.round(pw/rt)}else if(m&&pw>aw){pw=aw;ph=Math.round(pw/rt)}pf=new St.PageFlip(document.getElementById('book'),{width:pw,height:ph,size:'fixed',showCover:true,usePortrait:m,flippingTime:650,maxShadowOpacity:.45,drawShadow:true,useMouseEvents:true,swipeDistance:25,showPageCorners:true,mobileScrollSupport:false});pf.loadFromImages(IMAGES);pf.on('flip',e=>{document.getElementById('pageBadge').textContent=(e.data+1)+' / '+IMAGES.length;try{history.replaceState(null,'','#p='+(e.data+1))}catch(x){}});const h=location.hash.match(/p=([0-9]+)/);if(h){const t=Math.max(0,Math.min(IMAGES.length-1,parseInt(h[1],10)-1));setTimeout(()=>pf.turnToPage(t),80)}});function tz(){z=!z;document.getElementById('bookWrap').style.transform=z?'scale(1.45)':'scale(1)';document.getElementById('zBtn').textContent=z?'🔍 還原':'🔍 放大'}document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')pf?.flipNext();if(e.key==='ArrowLeft')pf?.flipPrev()});<\/script></body></html>`;
+
+    const blob = new Blob([outHtml], { type: 'text/html;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${title.replace(/[\\/:*?"<>|]/g, '_')}_book.html`;
+    a.click();
+  }
+</script>
+</body>
+</html>
