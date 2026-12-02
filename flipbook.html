@@ -13,50 +13,50 @@
     min-height: 100vh; display: flex; flex-direction: column;
   }
   header.app-head {
-    height: 54px; padding: 0 22px;
+    height: 52px; padding: 0 22px;
     display: flex; align-items: center; justify-content: space-between;
     background: #1b1e25; border-bottom: 1px solid rgba(255,255,255,0.08);
   }
   header.app-head .brand { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-  header.app-head .badge { font-size: 11px; background: rgba(245,158,11,0.18); color: #fcd34d; padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(245,158,11,0.35); }
+  header.app-head .badge { font-size: 11px; background: rgba(244,63,94,0.18); color: #fda4af; padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(244,63,94,0.35); }
 
-  main { flex: 1; display: grid; grid-template-columns: 340px 1fr; min-height: calc(100vh - 54px); }
+  main { flex: 1; display: grid; grid-template-columns: 336px 1fr; min-height: calc(100vh - 52px); }
   @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
 
   aside {
     background: #161920; border-right: 1px solid rgba(255,255,255,0.07);
-    padding: 18px; display: flex; flex-direction: column; gap: 13px; overflow-y: auto;
+    padding: 16px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto;
   }
-  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
   .field label { font-size: 12px; color: #a1a1aa; font-weight: 600; }
   input[type="text"], select {
     background: #0f1115; color: #fff; border: 1px solid #2e3340;
-    border-radius: 8px; padding: 8px 11px; font-size: 13px; outline: none;
+    border-radius: 8px; padding: 8px 10px; font-size: 13px; outline: none;
   }
   input[type="text"]:focus, select:focus { border-color: #3b82f6; }
 
   .dropzone {
     border: 1.5px dashed #3b4252; border-radius: 10px;
-    padding: 16px 12px; text-align: center; cursor: pointer;
+    padding: 14px 10px; text-align: center; cursor: pointer;
     background: rgba(255,255,255,0.02); transition: all 0.18s;
   }
   .dropzone:hover, .dropzone.drag { border-color: #3b82f6; background: rgba(59,130,246,0.08); }
   .dropzone p { font-size: 13px; color: #d4d4d8; margin-bottom: 3px; }
   .dropzone small { font-size: 11px; color: #71717a; }
 
-  .cover-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .mini-drop {
-    border: 1px dashed #3b4252; border-radius: 9px; padding: 9px 8px;
+    border: 1px dashed #3b4252; border-radius: 9px; padding: 8px;
     text-align: center; cursor: pointer; font-size: 12px; color: #a1a1aa;
-    background: rgba(255,255,255,0.02);
+    background: rgba(255,255,255,0.02); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .mini-drop:hover { border-color: #c4a97a; color: #f4f4f5; }
   .mini-drop.ok { border-color: #22c55e; color: #86efac; background: rgba(34,197,94,0.08); }
 
   .check-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #d4d4d8; cursor: pointer; }
   .file-list {
-    max-height: 92px; overflow-y: auto; font-size: 11px; color: #9ca3af;
-    background: #0f1115; border-radius: 8px; padding: 8px 10px; border: 1px solid #262a34; display: none;
+    max-height: 82px; overflow-y: auto; font-size: 11px; color: #9ca3af;
+    background: #0f1115; border-radius: 8px; padding: 7px 9px; border: 1px solid #262a34; display: none;
   }
   .file-list.show { display: block; }
 
@@ -69,10 +69,10 @@
   .btn-success:disabled { opacity: 0.4; cursor: not-allowed; }
   #statusMsg { font-size: 12px; color: #60a5fa; text-align: center; min-height: 16px; }
 
-  /* Preview Stage — Exact #525252 Reference Style + Real Paper-Curl Canvas */
+  /* Preview Stage — Exact Reference Layout (#525252 + Top-left Logo + Bottom Spread Thumbnails + Slim Bar) */
   section.preview {
     position: relative; display: flex; flex-direction: column;
-    background: #525252; overflow: hidden; min-height: 560px; user-select: none;
+    background: #525252; overflow: hidden; min-height: 580px; user-select: none;
   }
   #cornerLogo {
     position: absolute; top: 14px; left: 18px; max-height: 36px; max-width: 180px;
@@ -80,7 +80,7 @@
   }
   #stage {
     flex: 1; position: relative; display: flex; align-items: center; justify-content: center;
-    overflow: hidden; touch-action: none;
+    overflow: hidden; touch-action: none; min-height: 360px;
   }
   #curlCanvas {
     display: none; width: 100%; height: 100%; cursor: grab;
@@ -100,24 +100,59 @@
   #prevBtn { left: 6px; }
   #nextBtn { right: 6px; }
 
+  /* Reference-style Spread Thumbnail Strip above bottom bar */
+  #thumbBar {
+    display: none; align-items: center; justify-content: center; gap: 10px;
+    padding: 8px 18px 6px; background: transparent; z-index: 25;
+  }
+  #thumbBar.show { display: flex; }
+  .thumb-nav {
+    background: transparent; color: rgba(255,255,255,0.65); border: none;
+    font-size: 20px; cursor: pointer; padding: 4px 6px;
+  }
+  .thumb-nav:hover { color: #fff; }
+  #thumbTrack {
+    display: flex; align-items: flex-end; gap: 10px;
+    overflow-x: auto; max-width: calc(100% - 60px);
+    padding: 4px 2px; scrollbar-width: none;
+  }
+  #thumbTrack::-webkit-scrollbar { display: none; }
+  .t-item {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    cursor: pointer; flex-shrink: 0;
+  }
+  .t-spread {
+    display: flex; height: 56px; border: 2px solid transparent;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.38); background: #fff;
+    transition: border-color 0.15s, transform 0.15s;
+  }
+  .t-item:hover .t-spread { transform: translateY(-2px); }
+  .t-item.active .t-spread { border-color: #ef4444; }
+  .t-spread img { height: 100%; width: auto; display: block; object-fit: cover; }
+  .t-num { font-size: 10px; color: rgba(255,255,255,0.72); font-variant-numeric: tabular-nums; }
+  .t-item.active .t-num { color: #fff; font-weight: 600; }
+
+  /* Minimalist Reference Bottom Bar */
   .preview-bar {
-    height: 44px; padding: 0 18px;
+    height: 40px; padding: 0 18px;
     display: flex; align-items: center; gap: 14px;
-    background: rgba(0,0,0,0.12); color: #e4e4e7; font-size: 12px; z-index: 30;
+    background: rgba(0,0,0,0.10); color: #e4e4e7; font-size: 12px; z-index: 30;
   }
   .icon-btn {
     background: transparent; color: #e4e4e7; border: none; cursor: pointer;
-    font-size: 16px; padding: 4px; display: inline-flex; align-items: center;
+    font-size: 16px; padding: 4px; display: inline-flex; align-items: center; justify-content: center;
+    opacity: 0.85; transition: opacity 0.15s;
   }
-  .icon-btn:hover { color: #fff; }
-  #progressSlider { flex: 1; accent-color: #ffffff; height: 3px; cursor: pointer; }
-  #pageInfo { min-width: 52px; font-variant-numeric: tabular-nums; }
+  .icon-btn:hover { opacity: 1; color: #fff; }
+  .icon-btn.muted { opacity: 0.45; }
+  #progressSlider { flex: 1; accent-color: #ffffff; height: 2px; cursor: pointer; }
+  #pageInfo { min-width: 44px; font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
 <header class="app-head">
-  <div class="brand">📖 3D 翻頁電子書線上生成器 <span class="badge">真實軟紙捲頁引擎 v3</span></div>
-  <div style="font-size:12px;color:#9ca3af;">拖曳捲角・自然光影・零白框零雜線</div>
+  <div class="brand">📖 3D 翻頁電子書線上生成器 <span class="badge">實體紙本手感 v4</span></div>
+  <div style="font-size:12px;color:#9ca3af;">底部縮圖列・自訂音樂・獨立可分享 HTML</div>
 </header>
 
 <main>
@@ -147,14 +182,18 @@
     </div>
 
     <div class="field">
-      <label>2. 左上角品牌 Logo（選用，僅限 PNG 透明圖）</label>
-      <div class="mini-drop" id="logoDrop" onclick="document.getElementById('logoInput').click()">🏷️ 上傳左上角 PNG Logo（未提供則保留純灰底）</div>
+      <label>2. 左上角 Logo 與 背景音樂（皆為選用）</label>
+      <div class="two-col">
+        <div class="mini-drop" id="logoDrop" onclick="document.getElementById('logoInput').click()">🏷️ PNG Logo</div>
+        <div class="mini-drop" id="bgmDrop" onclick="document.getElementById('bgmInput').click()">🎵 背景音樂 MP3</div>
+      </div>
       <input type="file" id="logoInput" accept=".png,image/png" style="display:none">
+      <input type="file" id="bgmInput" accept="audio/*,.mp3,.m4a,.wav,.ogg" style="display:none">
     </div>
 
     <div class="field">
       <label>3. 自訂封面與封底（選用）</label>
-      <div class="cover-row">
+      <div class="two-col">
         <div class="mini-drop" id="frontDrop" onclick="document.getElementById('frontInput').click()">📘 自訂封面</div>
         <div class="mini-drop" id="backDrop" onclick="document.getElementById('backInput').click()">📕 自訂封底</div>
       </div>
@@ -168,23 +207,33 @@
     </label>
 
     <div id="statusMsg"></div>
-    <button class="btn btn-primary" id="buildBtn" disabled onclick="buildFlipbook()">✨ 立即生成軟紙捲頁預覽</button>
-    <button class="btn btn-success" id="downloadBtn" disabled onclick="downloadHtml()">⬇️ 下載獨立電子書 HTML</button>
+    <button class="btn btn-primary" id="buildBtn" disabled onclick="buildFlipbook()">✨ 立即生成紙本翻頁預覽</button>
+    <button class="btn btn-success" id="downloadBtn" disabled onclick="downloadHtml()">⬇️ 下載獨立電子書 HTML（可分享/嵌入網站）</button>
   </aside>
 
   <section class="preview">
     <img id="cornerLogo" alt="Logo">
+    <audio id="bgmPlayer" loop></audio>
     <div id="stage">
       <div id="emptyHint">
         <div class="icon">📚</div>
-        <div>左側上傳圖片或 PDF（可選傳左上角 PNG Logo）<br>採用 <strong>真實軟紙捲頁物理引擎</strong>：<br>滑鼠移到頁角會微微捲起，可拖曳翻頁或點擊箭頭流暢翻閱！</div>
+        <div>左側上傳圖片或 PDF（可加 PNG Logo 與背景音樂）<br>完全比照實體精裝型錄：<strong>真實紙本翻頁弧線</strong> ＋ <strong>底部跨頁小縮圖與頁碼</strong> ＋ <strong>單一獨立檔案可自由分享</strong>！</div>
       </div>
       <canvas id="curlCanvas"></canvas>
       <button id="prevBtn" class="chevron-btn" onclick="bookEngine?.flipPrev()">‹</button>
       <button id="nextBtn" class="chevron-btn" onclick="bookEngine?.flipNext()">›</button>
     </div>
+
+    <div id="thumbBar">
+      <button class="thumb-nav" onclick="scrollThumbs(-220)">‹</button>
+      <div id="thumbTrack"></div>
+      <button class="thumb-nav" onclick="scrollThumbs(220)">›</button>
+    </div>
+
     <div class="preview-bar">
+      <button class="icon-btn" onclick="toggleThumbBar()" title="顯示/隱藏頁面縮圖">⊞</button>
       <button class="icon-btn" onclick="toggleZoom()" title="放大/還原">＋</button>
+      <button class="icon-btn" id="bgmBtn" onclick="toggleBgm()" title="播放/靜音背景音樂" style="display:none;">🔊</button>
       <span id="pageInfo">0/0</span>
       <input type="range" id="progressSlider" min="0" max="0" value="0" oninput="bookEngine?.goToSpread(+this.value)">
       <button class="icon-btn" onclick="document.querySelector('section.preview').requestFullscreen?.()" title="全螢幕">⛶</button>
@@ -195,9 +244,9 @@
 <script>
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-  let uploadedFiles = [], frontFile = null, backFile = null, logoDataUrl = '';
+  let uploadedFiles = [], frontFile = null, backFile = null, logoDataUrl = '', bgmDataUrl = '';
   let finalImages = [], pageWSpec = 900, pageHSpec = 1200;
-  let bookEngine = null, zoomed = false;
+  let bookEngine = null, zoomed = false, bgmPlaying = false;
 
   const natSort = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
 
@@ -227,18 +276,47 @@
     r.onload = () => {
       logoDataUrl = r.result;
       const el = document.getElementById('logoDrop');
-      el.classList.add('ok'); el.textContent = '✅ 已套用 PNG Logo：' + f.name;
+      el.classList.add('ok'); el.textContent = '✅ ' + f.name;
       const img = document.getElementById('cornerLogo');
       img.src = logoDataUrl; img.style.display = 'block';
     };
     r.readAsDataURL(f);
   });
 
+  document.getElementById('bgmInput').addEventListener('change', e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    if (f.size > 12 * 1024 * 1024) { alert('建議背景音樂檔案控制在 12MB 以內，網頁開啟速度會最快！'); }
+    const r = new FileReader();
+    r.onload = () => {
+      bgmDataUrl = r.result;
+      const el = document.getElementById('bgmDrop');
+      el.classList.add('ok'); el.textContent = '✅ ' + f.name;
+      const audio = document.getElementById('bgmPlayer');
+      audio.src = bgmDataUrl;
+      const btn = document.getElementById('bgmBtn');
+      btn.style.display = 'inline-flex';
+      btn.textContent = '🔇'; btn.classList.add('muted'); bgmPlaying = false;
+    };
+    r.readAsDataURL(f);
+  });
+
+  function toggleBgm() {
+    const audio = document.getElementById('bgmPlayer');
+    const btn = document.getElementById('bgmBtn');
+    if (!audio.src) return;
+    if (bgmPlaying) {
+      audio.pause(); bgmPlaying = false; btn.textContent = '🔇'; btn.classList.add('muted');
+    } else {
+      audio.play().then(() => { bgmPlaying = true; btn.textContent = '🔊'; btn.classList.remove('muted'); }).catch(() => {});
+    }
+  }
+
   document.getElementById('frontInput').addEventListener('change', e => {
-    if (e.target.files[0]) { frontFile = e.target.files[0]; const el = document.getElementById('frontDrop'); el.classList.add('ok'); el.textContent = '✅ 封面：' + frontFile.name.slice(0, 8); }
+    if (e.target.files[0]) { frontFile = e.target.files[0]; const el = document.getElementById('frontDrop'); el.classList.add('ok'); el.textContent = '✅ ' + frontFile.name; }
   });
   document.getElementById('backInput').addEventListener('change', e => {
-    if (e.target.files[0]) { backFile = e.target.files[0]; const el = document.getElementById('backDrop'); el.classList.add('ok'); el.textContent = '✅ 封底：' + backFile.name.slice(0, 8); }
+    if (e.target.files[0]) { backFile = e.target.files[0]; const el = document.getElementById('backDrop'); el.classList.add('ok'); el.textContent = '✅ ' + backFile.name; }
   });
 
   function renderImgToCanvas(img, w, h) {
@@ -273,6 +351,35 @@
     return c.toDataURL('image/jpeg', 0.8);
   }
 
+  function buildThumbStrip(imgs) {
+    const track = document.getElementById('thumbTrack');
+    const N = Math.ceil(imgs.length / 2);
+    let html = '';
+    for (let sp = 0; sp <= N; sp++) {
+      const left = sp > 0 ? imgs[sp * 2 - 1] : null;
+      const right = sp < N ? imgs[sp * 2] : null;
+      const label = sp === 0 ? '1' : sp === N ? `${imgs.length}` : `${sp * 2}-${sp * 2 + 1}`;
+      html += `<div class="t-item${sp === 0 ? ' active' : ''}" id="th_${sp}" onclick="bookEngine?.goToSpread(${sp})">
+        <div class="t-spread">${left ? `<img src="${left}">` : ''}${right ? `<img src="${right}">` : ''}</div>
+        <span class="t-num">${label}</span>
+      </div>`;
+    }
+    track.innerHTML = html;
+    document.getElementById('thumbBar').classList.add('show');
+  }
+
+  function highlightThumb(sp) {
+    document.querySelectorAll('#thumbTrack .t-item').forEach(el => el.classList.remove('active'));
+    const cur = document.getElementById('th_' + sp);
+    if (cur) { cur.classList.add('active'); cur.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); }
+  }
+
+  function toggleThumbBar() {
+    document.getElementById('thumbBar').classList.toggle('show');
+    setTimeout(() => bookEngine?.resize(), 30);
+  }
+  function scrollThumbs(dx) { document.getElementById('thumbTrack').scrollBy({ left: dx, behavior: 'smooth' }); }
+
   async function buildFlipbook() {
     const status = document.getElementById('statusMsg');
     status.textContent = '⏳ 正在處理頁面...';
@@ -282,9 +389,7 @@
     const innerImgs = [];
 
     let w = 900, h = 1200;
-    if (ratioChoice !== 'auto') {
-      [w, h] = ratioChoice.split('x').map(Number);
-    }
+    if (ratioChoice !== 'auto') [w, h] = ratioChoice.split('x').map(Number);
 
     const pdfFile = uploadedFiles.find(f => f.name.toLowerCase().endsWith('.pdf'));
     if (pdfFile) {
@@ -347,16 +452,18 @@
     document.getElementById('prevBtn').style.display = 'block';
     document.getElementById('nextBtn').style.display = 'block';
 
+    buildThumbStrip(finalImages);
     if (bookEngine) bookEngine.destroy();
-    bookEngine = createSoftCurlBook(cv, finalImages, w / h, (sp, maxSp, total) => {
+    bookEngine = createRealisticPaperBook(cv, finalImages, w / h, (sp, maxSp, total) => {
       const sl = document.getElementById('progressSlider');
       sl.max = maxSp; sl.value = sp;
       const lb = sp === 0 ? `1/${total}` : sp === maxSp ? `${total}/${total}` : `${sp * 2}-${Math.min(sp * 2 + 1, total)}/${total}`;
       document.getElementById('pageInfo').textContent = lb;
+      highlightThumb(sp);
     });
 
     document.getElementById('downloadBtn').disabled = false;
-    status.textContent = `✅ 完成！共 ${finalImages.length} 頁（可滑鼠拖曳捲角或點擊翻頁）`;
+    status.textContent = `✅ 完成！共 ${finalImages.length} 頁（實體紙本翻頁＋底部縮圖列）`;
   }
 
   function toggleZoom() {
@@ -364,122 +471,85 @@
     document.getElementById('curlCanvas').style.transform = zoomed ? 'scale(1.4)' : 'scale(1)';
   }
 
-  // ===== REAL GEOMETRIC SOFT PAPER-CURL ENGINE (FlipHTML5 / iBooks algorithm) =====
-  function createSoftCurlBook(canvas, srcList, aspect, onChange) {
+  // ===== v4 REALISTIC BOUND-BOOK PAPER TURN ENGINE (Taut Spine + Subtle Corner Curl + 3D Cylinder Shading) =====
+  function createRealisticPaperBook(canvas, srcList, aspect, onChange) {
     const ctx = canvas.getContext('2d');
     const imgs = srcList.map(s => { const i = new Image(); i.src = s; return i; });
-    const N = Math.ceil(imgs.length / 2); // spreads: 0=cover, 1..N-1=inner, N=back cover
-    let spread = 0;
-    let W = 400, H = 533, ox = 0, oy = 0, cw = 800, ch = 600, dpr = 1;
+    const N = Math.ceil(imgs.length / 2);
+    let spread = 0, W = 400, H = 533, ox = 0, oy = 0, cw = 800, ch = 600, dpr = 1;
+    let mode = 'idle', dir = 0, cornerY = 1, curlP = null, rafId = null;
 
-    // Active curl state
-    let mode = 'idle'; // 'idle' | 'hover' | 'drag' | 'anim'
-    let dir = 0; // +1 = flipping right->left (next), -1 = flipping left->right (prev)
-    let cornerY = 1; // 0 = top corner, 1 = bottom corner
-    let curlP = null; // {x, y} in book-local coordinates [0..2W] x [0..H]
-    let anim = null;
-    let rafId = null;
-
-    function clampPoint(px, py, d, cy) {
-      const cx = d > 0 ? 2 * W : 0;
+    // Key realism fix: bound vertical lift smoothly so page NEVER detaches or tilts wildly like a loose card!
+    function clampPaperPoint(px, py, d, cy) {
       const cY = cy ? H : 0;
-      const sNear = { x: W, y: cY };
-      const sFar = { x: W, y: cy ? 0 : H };
-      const rNear = W - 0.5;
-      const rFar = Math.hypot(W, H) - 0.5;
-      let x = px, y = py;
+      const clampedX = Math.max(1, Math.min(2 * W - 1, px));
+      const prog = d > 0 ? (2 * W - clampedX) / (2 * W) : clampedX / (2 * W);
+      // Allow crisp dog-ear peel near the outer corner, then smoothly flatten to an upright bound sweep across the spine!
+      const maxLift = H * (0.14 * Math.pow(1 - prog, 1.7) + 0.038 * Math.sin(prog * Math.PI));
+      const rawDy = py - cY;
+      // Keep lift inward (upward for bottom corner, downward for top corner)
+      const inwardDy = cy ? Math.min(0, Math.max(-maxLift, rawDy)) : Math.max(0, Math.min(maxLift, rawDy));
+      let x = clampedX, y = cY + inwardDy;
+
+      // Exact spine-circle binding constraint
+      const sNear = { x: W, y: cY }, sFar = { x: W, y: cy ? 0 : H };
+      const rNear = W - 0.5, rFar = Math.hypot(W, H) - 0.5;
       for (let k = 0; k < 2; k++) {
         let dx = x - sNear.x, dy = y - sNear.y, dist = Math.hypot(dx, dy);
         if (dist > rNear) { x = sNear.x + dx / dist * rNear; y = sNear.y + dy / dist * rNear; }
         dx = x - sFar.x; dy = y - sFar.y; dist = Math.hypot(dx, dy);
         if (dist > rFar) { x = sFar.x + dx / dist * rFar; y = sFar.y + dy / dist * rFar; }
       }
-      // Keep slightly away from exact corner to avoid degenerate vector
+      const cx = d > 0 ? 2 * W : 0;
       if (Math.hypot(x - cx, y - cY) < 1) x = cx + (d > 0 ? -1 : 1);
       return { x, y };
     }
 
-    function spreadCenterOffset(sp) {
-      if (sp === 0) return -W / 2;
-      if (sp === N) return W / 2;
-      return 0;
-    }
-
-    function getPagesForSpread(sp) {
-      const left = sp > 0 ? imgs[sp * 2 - 1] : null;
-      const right = sp < N ? imgs[sp * 2] : null;
-      return { left, right };
-    }
+    function spreadCenterOffset(sp) { return sp === 0 ? -W / 2 : sp === N ? W / 2 : 0; }
+    function getPagesForSpread(sp) { return { left: sp > 0 ? imgs[sp * 2 - 1] : null, right: sp < N ? imgs[sp * 2] : null }; }
 
     function resize() {
       const rect = canvas.parentElement.getBoundingClientRect();
-      cw = Math.max(300, rect.width); ch = Math.max(300, rect.height);
+      cw = Math.max(300, rect.width); ch = Math.max(260, rect.height);
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
-      const padX = cw < 700 ? 20 : 88;
-      const padY = 48;
+      const padX = cw < 700 ? 18 : 72, padY = 22;
       const availW = cw - padX * 2, availH = ch - padY * 2;
       H = availH; W = Math.round(H * aspect);
       if (W * 2 > availW) { W = Math.floor(availW / 2); H = Math.round(W / aspect); }
-      ox = Math.round((cw - 2 * W) / 2);
-      oy = Math.round((ch - H) / 2);
+      ox = Math.round((cw - 2 * W) / 2); oy = Math.round((ch - H) / 2);
       draw();
     }
 
-    function drawBookShadow(bx, by, alphaL, alphaR) {
-      if (alphaL > 0.01) {
-        ctx.save();
-        ctx.shadowColor = `rgba(0,0,0,${(0.42 * alphaL).toFixed(3)})`;
-        ctx.shadowBlur = 26; ctx.shadowOffsetY = 9;
-        ctx.fillStyle = '#525252';
-        ctx.fillRect(bx + 2, by + 2, W - 4, H - 4);
-        ctx.restore();
-      }
-      if (alphaR > 0.01) {
-        ctx.save();
-        ctx.shadowColor = `rgba(0,0,0,${(0.42 * alphaR).toFixed(3)})`;
-        ctx.shadowBlur = 26; ctx.shadowOffsetY = 9;
-        ctx.fillStyle = '#525252';
-        ctx.fillRect(bx + W + 2, by + 2, W - 4, H - 4);
-        ctx.restore();
-      }
+    function drawBookShadow(bx, by, aL, aR) {
+      if (aL > 0.01) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,' + (0.40 * aL).toFixed(3) + ')'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; ctx.fillStyle = '#525252'; ctx.fillRect(bx + 2, by + 2, W - 4, H - 4); ctx.restore(); }
+      if (aR > 0.01) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,' + (0.40 * aR).toFixed(3) + ')'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; ctx.fillStyle = '#525252'; ctx.fillRect(bx + W + 2, by + 2, W - 4, H - 4); ctx.restore(); }
     }
 
-    function drawSpineShadow(bx, by, alpha) {
-      if (alpha <= 0.01) return;
-      const g = ctx.createLinearGradient(bx + W - 22, 0, bx + W + 22, 0);
+    function drawSpineShadow(bx, by, a) {
+      if (a <= 0.01) return;
+      const g = ctx.createLinearGradient(bx + W - 26, 0, bx + W + 26, 0);
       g.addColorStop(0, 'rgba(0,0,0,0)');
-      g.addColorStop(0.46, `rgba(0,0,0,${(0.15 * alpha).toFixed(3)})`);
-      g.addColorStop(0.5, `rgba(0,0,0,${(0.22 * alpha).toFixed(3)})`);
-      g.addColorStop(0.54, `rgba(0,0,0,${(0.13 * alpha).toFixed(3)})`);
+      g.addColorStop(0.45, 'rgba(0,0,0,' + (0.16 * a).toFixed(3) + ')');
+      g.addColorStop(0.5, 'rgba(0,0,0,' + (0.26 * a).toFixed(3) + ')');
+      g.addColorStop(0.55, 'rgba(0,0,0,' + (0.14 * a).toFixed(3) + ')');
       g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(bx + W - 22, by, 44, H);
+      ctx.fillStyle = g; ctx.fillRect(bx + W - 26, by, 52, H);
     }
 
-    function drawImgSafe(im, x, y, w, h) {
-      if (im && im.complete && im.naturalWidth > 0) ctx.drawImage(im, x, y, w, h);
-    }
+    function drawImgSafe(im, x, y, w, h) { if (im && im.complete && im.naturalWidth > 0) ctx.drawImage(im, x, y, w, h); }
 
     function draw() {
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, cw, ch);
-
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, cw, ch);
       const cur = getPagesForSpread(spread);
-      let shiftX = spreadCenterOffset(spread);
-
-      let prog = 0;
+      let shiftX = spreadCenterOffset(spread), prog = 0;
       if (curlP && dir !== 0) {
-        prog = dir > 0 ? Math.max(0, Math.min(1, (2 * W - curlP.x) / (2 * W)))
-                       : Math.max(0, Math.min(1, curlP.x / (2 * W)));
-        const nextSp = spread + dir;
-        const s0 = spreadCenterOffset(spread), s1 = spreadCenterOffset(nextSp);
+        const Ptmp = clampPaperPoint(curlP.x, curlP.y, dir, cornerY);
+        prog = dir > 0 ? Math.max(0, Math.min(1, (2 * W - Ptmp.x) / (2 * W))) : Math.max(0, Math.min(1, Ptmp.x / (2 * W)));
+        const s0 = spreadCenterOffset(spread), s1 = spreadCenterOffset(spread + dir);
         shiftX = s0 + (s1 - s0) * prog;
       }
-
-      const bx = ox + shiftX, by = oy;
-      const diag = Math.hypot(2 * W, H) + 80;
-
+      const bx = ox + shiftX, by = oy, diag = Math.hypot(2 * W, H) + 80;
       if (!curlP || dir === 0) {
         drawBookShadow(bx, by, cur.left ? 1 : 0, cur.right ? 1 : 0);
         if (cur.left) drawImgSafe(cur.left, bx, by, W, H);
@@ -490,277 +560,185 @@
 
       const nxt = getPagesForSpread(spread + dir);
       const C = { x: dir > 0 ? 2 * W : 0, y: cornerY ? H : 0 };
-      const P = clampPoint(curlP.x, curlP.y, dir, cornerY);
+      const P = clampPaperPoint(curlP.x, curlP.y, dir, cornerY);
       const M = { x: (C.x + P.x) / 2, y: (C.y + P.y) / 2 };
-      const dx = C.x - P.x, dy = C.y - P.y;
-      const foldDist = Math.hypot(dx, dy);
-      const nx = dx / foldDist, ny = dy / foldDist;
-      const angle = Math.atan2(ny, nx);
-      const curlIntensity = Math.sin(Math.min(1, Math.max(0.05, prog)) * Math.PI);
+      const dx = C.x - P.x, dy = C.y - P.y, foldDist = Math.hypot(dx, dy);
+      const nx = dx / foldDist, ny = dy / foldDist, angle = Math.atan2(ny, nx);
+      const ci = Math.sin(Math.min(1, Math.max(0.05, prog)) * Math.PI);
 
-      ctx.save();
-      ctx.translate(bx, by);
-
+      ctx.save(); ctx.translate(bx, by);
       if (dir > 0) {
         drawBookShadow(0, 0, cur.left ? 1 : prog, nxt.right ? 1 : (1 - prog));
         if (cur.left) drawImgSafe(cur.left, 0, 0, W, H);
 
-        // Unfolded portion of cur.right
-        ctx.save();
-        ctx.beginPath(); ctx.rect(W, 0, W, H); ctx.clip();
-        ctx.save();
-        ctx.translate(M.x, M.y); ctx.rotate(angle);
-        ctx.beginPath(); ctx.rect(-diag, -diag, diag, diag * 2); ctx.clip();
-        ctx.restore();
+        // Flat remaining part of cur.right
+        ctx.save(); ctx.beginPath(); ctx.rect(W, 0, W, H); ctx.clip();
+        ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle); ctx.beginPath(); ctx.rect(-diag, -diag, diag, diag * 2); ctx.clip(); ctx.restore();
         drawImgSafe(cur.right, W, 0, W, H);
-        ctx.restore();
+        // Subtle darkening right before fold crease (paper lifting curve)
+        ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle);
+        const bw = Math.min(36, foldDist * 0.25);
+        const bg = ctx.createLinearGradient(-bw, 0, 0, 0);
+        bg.addColorStop(0, 'rgba(0,0,0,0)');
+        bg.addColorStop(1, 'rgba(0,0,0,' + (0.14 * ci).toFixed(3) + ')');
+        ctx.fillStyle = bg; ctx.fillRect(-bw, -diag, bw, diag * 2);
+        ctx.restore(); ctx.restore();
 
-        // Revealed portion of nxt.right + dynamic cast shadow
+        // Revealed nxt.right underneath + rich sweeping drop shadow
         if (nxt.right) {
-          ctx.save();
-          ctx.beginPath(); ctx.rect(W, 0, W, H); ctx.clip();
-          ctx.save();
-          ctx.translate(M.x, M.y); ctx.rotate(angle);
-          ctx.beginPath(); ctx.rect(0, -diag, diag, diag * 2); ctx.clip();
-          ctx.restore();
+          ctx.save(); ctx.beginPath(); ctx.rect(W, 0, W, H); ctx.clip();
+          ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle); ctx.beginPath(); ctx.rect(0, -diag, diag, diag * 2); ctx.clip(); ctx.restore();
           drawImgSafe(nxt.right, W, 0, W, H);
-          ctx.save();
-          ctx.translate(M.x, M.y); ctx.rotate(angle);
-          const sw = Math.min(72, foldDist * 0.45);
+          ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle);
+          const sw = Math.min(95, foldDist * 0.55);
           const sg = ctx.createLinearGradient(0, 0, sw, 0);
-          sg.addColorStop(0, `rgba(0,0,0,${(0.32 * curlIntensity).toFixed(3)})`);
-          sg.addColorStop(0.5, `rgba(0,0,0,${(0.11 * curlIntensity).toFixed(3)})`);
+          sg.addColorStop(0, 'rgba(0,0,0,' + (0.42 * ci).toFixed(3) + ')');
+          sg.addColorStop(0.35, 'rgba(0,0,0,' + (0.18 * ci).toFixed(3) + ')');
           sg.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = sg;
-          ctx.fillRect(0, -diag, sw, diag * 2);
-          ctx.restore();
-          ctx.restore();
+          ctx.fillStyle = sg; ctx.fillRect(0, -diag, sw, diag * 2);
+          ctx.restore(); ctx.restore();
         }
 
         drawSpineShadow(0, 0, cur.left && nxt.right ? 1 : cur.left ? (1 - prog) : prog);
 
-        // Curled back face (nxt.left) reflected across fold line
+        // Curled back of turning page (nxt.left) with 3D cylindrical highlight & cast edge shadow
         if (nxt.left) {
+          // Soft shadow cast onto left page beneath the turning flap
+          ctx.save();
+          ctx.beginPath(); ctx.rect(0, 0, 2 * W, H); ctx.clip();
+          ctx.translate(M.x, M.y); ctx.rotate(angle);
+          const castW = Math.min(55, foldDist * 0.35);
+          const cg = ctx.createLinearGradient(-castW, 0, 0, 0);
+          cg.addColorStop(0, 'rgba(0,0,0,0)');
+          cg.addColorStop(1, 'rgba(0,0,0,' + (0.18 * ci).toFixed(3) + ')');
+          ctx.fillStyle = cg; ctx.fillRect(-castW, -diag, castW, diag * 2);
+          ctx.restore();
+
           ctx.save();
           ctx.translate(M.x, M.y); ctx.rotate(angle); ctx.scale(-1, 1); ctx.rotate(-angle); ctx.translate(-M.x, -M.y);
           ctx.beginPath(); ctx.rect(W, 0, W, H); ctx.clip();
-          ctx.save();
-          ctx.translate(M.x, M.y); ctx.rotate(angle);
-          ctx.beginPath(); ctx.rect(0, -diag, diag, diag * 2); ctx.clip();
-          ctx.restore();
+          ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle); ctx.beginPath(); ctx.rect(0, -diag, diag, diag * 2); ctx.clip(); ctx.restore();
+          ctx.save(); ctx.translate(2 * W, 0); ctx.scale(-1, 1); drawImgSafe(nxt.left, 0, 0, W, H); ctx.restore();
 
-          ctx.save();
-          ctx.translate(2 * W, 0); ctx.scale(-1, 1);
-          drawImgSafe(nxt.left, 0, 0, W, H);
-          ctx.restore();
-
-          ctx.save();
-          ctx.translate(M.x, M.y); ctx.rotate(angle);
-          const cwGrad = Math.min(88, foldDist * 0.5);
-          const pg = ctx.createLinearGradient(0, 0, cwGrad, 0);
-          pg.addColorStop(0, `rgba(0,0,0,${(0.22 * curlIntensity).toFixed(3)})`);
-          pg.addColorStop(0.22, `rgba(255,255,255,${(0.25 * curlIntensity).toFixed(3)})`);
-          pg.addColorStop(0.55, `rgba(0,0,0,${(0.05 * curlIntensity).toFixed(3)})`);
+          // Realistic cylindrical paper highlight + crease shadow
+          ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle);
+          const gw = Math.min(115, foldDist * 0.65);
+          const pg = ctx.createLinearGradient(0, 0, gw, 0);
+          pg.addColorStop(0, 'rgba(0,0,0,' + (0.28 * ci).toFixed(3) + ')');
+          pg.addColorStop(0.18, 'rgba(255,255,255,' + (0.34 * ci).toFixed(3) + ')');
+          pg.addColorStop(0.45, 'rgba(0,0,0,' + (0.08 * ci).toFixed(3) + ')');
           pg.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = pg;
-          ctx.fillRect(0, -diag, cwGrad, diag * 2);
-          ctx.restore();
-          ctx.restore();
+          ctx.fillStyle = pg; ctx.fillRect(0, -diag, gw, diag * 2);
+          ctx.restore(); ctx.restore();
         }
       } else {
         drawBookShadow(0, 0, nxt.left ? 1 : (1 - prog), cur.right ? 1 : prog);
         if (cur.right) drawImgSafe(cur.right, W, 0, W, H);
 
-        ctx.save();
-        ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
-        ctx.save();
-        ctx.translate(M.x, M.y); ctx.rotate(angle);
-        ctx.beginPath(); ctx.rect(-diag, -diag, diag, diag * 2); ctx.clip();
-        ctx.restore();
+        ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+        ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle); ctx.beginPath(); ctx.rect(-diag, -diag, diag, diag * 2); ctx.clip(); ctx.restore();
         drawImgSafe(cur.left, 0, 0, W, H);
-        ctx.restore();
+        ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle);
+        const bw = Math.min(36, foldDist * 0.25);
+        const bg = ctx.createLinearGradient(-bw, 0, 0, 0);
+        bg.addColorStop(0, 'rgba(0,0,0,0)');
+        bg.addColorStop(1, 'rgba(0,0,0,' + (0.14 * ci).toFixed(3) + ')');
+        ctx.fillStyle = bg; ctx.fillRect(-bw, -diag, bw, diag * 2);
+        ctx.restore(); ctx.restore();
 
         if (nxt.left) {
-          ctx.save();
-          ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
-          ctx.save();
-          ctx.translate(M.x, M.y); ctx.rotate(angle);
-          ctx.beginPath(); ctx.rect(0, -diag, diag, diag * 2); ctx.clip();
-          ctx.restore();
+          ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+          ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle); ctx.beginPath(); ctx.rect(0, -diag, diag, diag * 2); ctx.clip(); ctx.restore();
           drawImgSafe(nxt.left, 0, 0, W, H);
-          ctx.save();
-          ctx.translate(M.x, M.y); ctx.rotate(angle);
-          const sw = Math.min(72, foldDist * 0.45);
+          ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle);
+          const sw = Math.min(95, foldDist * 0.55);
           const sg = ctx.createLinearGradient(0, 0, sw, 0);
-          sg.addColorStop(0, `rgba(0,0,0,${(0.32 * curlIntensity).toFixed(3)})`);
-          sg.addColorStop(0.5, `rgba(0,0,0,${(0.11 * curlIntensity).toFixed(3)})`);
+          sg.addColorStop(0, 'rgba(0,0,0,' + (0.42 * ci).toFixed(3) + ')');
+          sg.addColorStop(0.35, 'rgba(0,0,0,' + (0.18 * ci).toFixed(3) + ')');
           sg.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = sg;
-          ctx.fillRect(0, -diag, sw, diag * 2);
-          ctx.restore();
-          ctx.restore();
+          ctx.fillStyle = sg; ctx.fillRect(0, -diag, sw, diag * 2);
+          ctx.restore(); ctx.restore();
         }
 
         drawSpineShadow(0, 0, cur.right && nxt.left ? 1 : cur.right ? (1 - prog) : prog);
 
         if (nxt.right) {
           ctx.save();
+          ctx.beginPath(); ctx.rect(0, 0, 2 * W, H); ctx.clip();
+          ctx.translate(M.x, M.y); ctx.rotate(angle);
+          const castW = Math.min(55, foldDist * 0.35);
+          const cg = ctx.createLinearGradient(-castW, 0, 0, 0);
+          cg.addColorStop(0, 'rgba(0,0,0,0)');
+          cg.addColorStop(1, 'rgba(0,0,0,' + (0.18 * ci).toFixed(3) + ')');
+          ctx.fillStyle = cg; ctx.fillRect(-castW, -diag, castW, diag * 2);
+          ctx.restore();
+
+          ctx.save();
           ctx.translate(M.x, M.y); ctx.rotate(angle); ctx.scale(-1, 1); ctx.rotate(-angle); ctx.translate(-M.x, -M.y);
           ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
-          ctx.save();
-          ctx.translate(M.x, M.y); ctx.rotate(angle);
-          ctx.beginPath(); ctx.rect(0, -diag, diag, diag * 2); ctx.clip();
-          ctx.restore();
+          ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle); ctx.beginPath(); ctx.rect(0, -diag, diag, diag * 2); ctx.clip(); ctx.restore();
+          ctx.save(); ctx.translate(W, 0); ctx.scale(-1, 1); drawImgSafe(nxt.right, 0, 0, W, H); ctx.restore();
 
-          ctx.save();
-          ctx.translate(W, 0); ctx.scale(-1, 1);
-          drawImgSafe(nxt.right, 0, 0, W, H);
-          ctx.restore();
-
-          ctx.save();
-          ctx.translate(M.x, M.y); ctx.rotate(angle);
-          const cwGrad = Math.min(88, foldDist * 0.5);
-          const pg = ctx.createLinearGradient(0, 0, cwGrad, 0);
-          pg.addColorStop(0, `rgba(0,0,0,${(0.22 * curlIntensity).toFixed(3)})`);
-          pg.addColorStop(0.22, `rgba(255,255,255,${(0.25 * curlIntensity).toFixed(3)})`);
-          pg.addColorStop(0.55, `rgba(0,0,0,${(0.05 * curlIntensity).toFixed(3)})`);
+          ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle);
+          const gw = Math.min(115, foldDist * 0.65);
+          const pg = ctx.createLinearGradient(0, 0, gw, 0);
+          pg.addColorStop(0, 'rgba(0,0,0,' + (0.28 * ci).toFixed(3) + ')');
+          pg.addColorStop(0.18, 'rgba(255,255,255,' + (0.34 * ci).toFixed(3) + ')');
+          pg.addColorStop(0.45, 'rgba(0,0,0,' + (0.08 * ci).toFixed(3) + ')');
           pg.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = pg;
-          ctx.fillRect(0, -diag, cwGrad, diag * 2);
-          ctx.restore();
-          ctx.restore();
+          ctx.fillStyle = pg; ctx.fillRect(0, -diag, gw, diag * 2);
+          ctx.restore(); ctx.restore();
         }
       }
-
       ctx.restore();
     }
 
-    function startAnim(fromP, toP, duration, finishSpread, useArc) {
-      mode = 'anim';
-      const t0 = performance.now();
-      const cY = cornerY ? H : 0;
-      const arcSign = cornerY ? -1 : 1;
+    function startAnim(fromP, toP, dur, finSp, useArc) {
+      mode = 'anim'; const t0 = performance.now(), arcSign = cornerY ? -1 : 1;
       function step(now) {
-        const raw = Math.min(1, (now - t0) / duration);
-        // Smooth cubic ease-in-out
+        const raw = Math.min(1, (now - t0) / dur);
         const t = raw < 0.5 ? 4 * raw * raw * raw : 1 - Math.pow(-2 * raw + 2, 3) / 2;
-        const x = fromP.x + (toP.x - fromP.x) * t;
-        const y = fromP.y + (toP.y - fromP.y) * t + (useArc ? arcSign * Math.sin(t * Math.PI) * H * 0.16 : 0);
-        curlP = { x, y };
+        // Realistic paper arc: crisp early corner lift, smooth flat sweep across spine
+        const lift = useArc ? arcSign * Math.sin(t * Math.PI) * (1 - 0.55 * t) * H * 0.052 : 0;
+        curlP = { x: fromP.x + (toP.x - fromP.x) * t, y: fromP.y + (toP.y - fromP.y) * t + lift };
         draw();
-        if (raw < 1) {
-          rafId = requestAnimationFrame(step);
-        } else {
-          if (finishSpread !== null) {
-            spread = finishSpread;
-            onChange?.(spread, N, imgs.length);
-          }
-          mode = 'idle'; dir = 0; curlP = null;
-          draw();
-        }
+        if (raw < 1) rafId = requestAnimationFrame(step);
+        else { if (finSp !== null) { spread = finSp; onChange && onChange(spread, N, imgs.length); } mode = 'idle'; dir = 0; curlP = null; draw(); }
       }
-      if (rafId) cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(step);
+      if (rafId) cancelAnimationFrame(rafId); rafId = requestAnimationFrame(step);
     }
 
-    function flipNext() {
-      if (mode === 'anim' || spread >= N) return;
-      dir = 1; cornerY = 1;
-      startAnim({ x: 2 * W - 2, y: H }, { x: 0, y: H }, 620, spread + 1, true);
-    }
-
-    function flipPrev() {
-      if (mode === 'anim' || spread <= 0) return;
-      dir = -1; cornerY = 1;
-      startAnim({ x: 2, y: H }, { x: 2 * W, y: H }, 620, spread - 1, true);
-    }
-
-    function goToSpread(sp) {
-      if (rafId) cancelAnimationFrame(rafId);
-      spread = Math.max(0, Math.min(N, sp));
-      mode = 'idle'; dir = 0; curlP = null;
-      draw();
-      onChange?.(spread, N, imgs.length);
-    }
-
-    function toBookCoords(e) {
-      const rect = canvas.getBoundingClientRect();
-      const sx = (e.clientX - rect.left) / rect.width * cw;
-      const sy = (e.clientY - rect.top) / rect.height * ch;
-      const bx = ox + spreadCenterOffset(spread);
-      return { x: sx - bx, y: sy - oy };
-    }
+    function flipNext() { if (mode === 'anim' || spread >= N) return; dir = 1; cornerY = 1; startAnim({ x: 2 * W - 2, y: H }, { x: 0, y: H }, 620, spread + 1, true); }
+    function flipPrev() { if (mode === 'anim' || spread <= 0) return; dir = -1; cornerY = 1; startAnim({ x: 2, y: H }, { x: 2 * W, y: H }, 620, spread - 1, true); }
+    function goToSpread(sp) { if (rafId) cancelAnimationFrame(rafId); spread = Math.max(0, Math.min(N, sp)); mode = 'idle'; dir = 0; curlP = null; draw(); onChange && onChange(spread, N, imgs.length); }
+    function toBookCoords(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * cw - (ox + spreadCenterOffset(spread)), y: (e.clientY - r.top) / r.height * ch - oy }; }
 
     let downPos = null;
     function onDown(e) {
       if (mode === 'anim') return;
-      const pt = toBookCoords(e);
-      if (pt.y < -20 || pt.y > H + 20) return;
-      downPos = pt;
-      const onRight = pt.x >= W && pt.x <= 2 * W + 30 && spread < N;
-      const onLeft = pt.x >= -30 && pt.x < W && spread > 0;
-      if (onRight) {
-        mode = 'drag'; dir = 1; cornerY = pt.y < H * 0.4 ? 0 : 1;
-        curlP = { x: Math.min(2 * W - 4, pt.x), y: pt.y };
-        canvas.setPointerCapture?.(e.pointerId);
-        draw();
-      } else if (onLeft) {
-        mode = 'drag'; dir = -1; cornerY = pt.y < H * 0.4 ? 0 : 1;
-        curlP = { x: Math.max(4, pt.x), y: pt.y };
-        canvas.setPointerCapture?.(e.pointerId);
-        draw();
-      }
+      const pt = toBookCoords(e); if (pt.y < -20 || pt.y > H + 20) return; downPos = pt;
+      if (pt.x >= W && pt.x <= 2 * W + 30 && spread < N) { mode = 'drag'; dir = 1; cornerY = pt.y < H * 0.4 ? 0 : 1; curlP = { x: Math.min(2 * W - 4, pt.x), y: pt.y }; canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); draw(); }
+      else if (pt.x >= -30 && pt.x < W && spread > 0) { mode = 'drag'; dir = -1; cornerY = pt.y < H * 0.4 ? 0 : 1; curlP = { x: Math.max(4, pt.x), y: pt.y }; canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); draw(); }
     }
-
     function onMove(e) {
-      if (mode === 'anim') return;
-      const pt = toBookCoords(e);
-      if (mode === 'drag') {
-        curlP = pt;
-        draw();
-        return;
-      }
-      // Subtle interactive corner peel on hover
+      if (mode === 'anim') return; const pt = toBookCoords(e);
+      if (mode === 'drag') { curlP = pt; draw(); return; }
       const zone = Math.min(80, W * 0.22);
-      const nearBR = spread < N && pt.x > 2 * W - zone && pt.x < 2 * W + 12 && pt.y > H - zone && pt.y < H + 12;
-      const nearTR = spread < N && pt.x > 2 * W - zone && pt.x < 2 * W + 12 && pt.y > -12 && pt.y < zone;
-      const nearBL = spread > 0 && pt.x > -12 && pt.x < zone && pt.y > H - zone && pt.y < H + 12;
-      const nearTL = spread > 0 && pt.x > -12 && pt.x < zone && pt.y > -12 && pt.y < zone;
-      if (nearBR || nearTR) {
-        mode = 'hover'; dir = 1; cornerY = nearBR ? 1 : 0;
-        curlP = { x: 2 * W - 44, y: nearBR ? H - 22 : 22 };
-        draw();
-      } else if (nearBL || nearTL) {
-        mode = 'hover'; dir = -1; cornerY = nearBL ? 1 : 0;
-        curlP = { x: 44, y: nearBL ? H - 22 : 22 };
-        draw();
-      } else if (mode === 'hover') {
-        mode = 'idle'; dir = 0; curlP = null; draw();
-      }
+      const nBR = spread < N && pt.x > 2 * W - zone && pt.x < 2 * W + 12 && pt.y > H - zone && pt.y < H + 12;
+      const nTR = spread < N && pt.x > 2 * W - zone && pt.x < 2 * W + 12 && pt.y > -12 && pt.y < zone;
+      const nBL = spread > 0 && pt.x > -12 && pt.x < zone && pt.y > H - zone && pt.y < H + 12;
+      const nTL = spread > 0 && pt.x > -12 && pt.x < zone && pt.y > -12 && pt.y < zone;
+      if (nBR || nTR) { mode = 'hover'; dir = 1; cornerY = nBR ? 1 : 0; curlP = { x: 2 * W - 42, y: nBR ? H - 20 : 20 }; draw(); }
+      else if (nBL || nTL) { mode = 'hover'; dir = -1; cornerY = nBL ? 1 : 0; curlP = { x: 42, y: nBL ? H - 20 : 20 }; draw(); }
+      else if (mode === 'hover') { mode = 'idle'; dir = 0; curlP = null; draw(); }
     }
-
     function onUp(e) {
-      if (mode !== 'drag') return;
-      const pt = toBookCoords(e);
-      const moved = downPos ? Math.hypot(pt.x - downPos.x, pt.y - downPos.y) : 99;
-      const cY = cornerY ? H : 0;
-      if (moved < 10) {
-        // Quick click -> full natural arc turn
-        if (dir > 0) startAnim({ x: 2 * W - 2, y: cY }, { x: 0, y: cY }, 580, spread + 1, true);
-        else startAnim({ x: 2, y: cY }, { x: 2 * W, y: cY }, 580, spread - 1, true);
-      } else if (dir > 0) {
-        if (pt.x < W * 1.15) startAnim(curlP, { x: 0, y: cY }, 380, spread + 1, false);
-        else startAnim(curlP, { x: 2 * W, y: cY }, 280, null, false);
-      } else {
-        if (pt.x > W * 0.85) startAnim(curlP, { x: 2 * W, y: cY }, 380, spread - 1, false);
-        else startAnim(curlP, { x: 0, y: cY }, 280, null, false);
-      }
+      if (mode !== 'drag') return; const pt = toBookCoords(e), mv = downPos ? Math.hypot(pt.x - downPos.x, pt.y - downPos.y) : 99, cY = cornerY ? H : 0;
+      if (mv < 10) { if (dir > 0) startAnim({ x: 2 * W - 2, y: cY }, { x: 0, y: cY }, 580, spread + 1, true); else startAnim({ x: 2, y: cY }, { x: 2 * W, y: cY }, 580, spread - 1, true); }
+      else if (dir > 0) { if (pt.x < W * 1.15) startAnim(curlP, { x: 0, y: cY }, 360, spread + 1, false); else startAnim(curlP, { x: 2 * W, y: cY }, 260, null, false); }
+      else { if (pt.x > W * 0.85) startAnim(curlP, { x: 2 * W, y: cY }, 360, spread - 1, false); else startAnim(curlP, { x: 0, y: cY }, 260, null, false); }
     }
-
-    function onKey(e) {
-      if (e.key === 'ArrowRight') flipNext();
-      if (e.key === 'ArrowLeft') flipPrev();
-    }
+    function onKey(e) { if (e.key === 'ArrowRight') flipNext(); if (e.key === 'ArrowLeft') flipPrev(); }
 
     canvas.addEventListener('pointerdown', onDown);
     window.addEventListener('pointermove', onMove);
@@ -768,14 +746,12 @@
     window.addEventListener('resize', resize);
     document.addEventListener('keydown', onKey);
 
-    // Wait for first image to load then render
     Promise.all(imgs.map(i => new Promise(r => { if (i.complete) r(); else i.onload = i.onerror = r; }))).then(() => {
-      resize();
-      onChange?.(spread, N, imgs.length);
+      resize(); onChange && onChange(spread, N, imgs.length);
     });
 
     return {
-      flipNext, flipPrev, goToSpread,
+      flipNext, flipPrev, goToSpread, resize,
       destroy() {
         if (rafId) cancelAnimationFrame(rafId);
         canvas.removeEventListener('pointerdown', onDown);
@@ -790,8 +766,10 @@
   function downloadHtml() {
     const title = document.getElementById('bookTitle').value.trim() || '我的電子書';
     const logoTag = logoDataUrl ? `<img class="corner-logo" src="${logoDataUrl}" alt="Logo">` : '';
-    const engineCode = createSoftCurlBook.toString();
-    const outHtml = `<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>${title}</title><style>*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}html,body{width:100%;height:100%;overflow:hidden;background:#525252;color:#e4e4e7;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif;user-select:none}body{display:flex;flex-direction:column}.corner-logo{position:fixed;top:14px;left:18px;max-height:38px;max-width:200px;object-fit:contain;z-index:40;pointer-events:none}#stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}#cv{width:100%;height:100%;display:block;cursor:grab;transition:transform .25s ease}#cv:active{cursor:grabbing}.chev{position:absolute;top:50%;transform:translateY(-50%);background:transparent;color:rgba(255,255,255,.78);border:none;font-size:40px;font-weight:300;cursor:pointer;z-index:30;padding:12px}.chev:hover{color:#fff}#prev{left:6px}#next{right:6px}footer{height:44px;flex-shrink:0;display:flex;align-items:center;gap:14px;padding:0 18px;background:rgba(0,0,0,.12);font-size:12px;z-index:30}.ib{background:transparent;color:#e4e4e7;border:none;cursor:pointer;font-size:16px;padding:4px}#sl{flex:1;accent-color:#fff;height:3px;cursor:pointer}#pg{min-width:52px;font-variant-numeric:tabular-nums}</style></head><body>${logoTag}<div id="stage"><canvas id="cv"></canvas><button id="prev" class="chev" onclick="bk.flipPrev()">‹</button><button id="next" class="chev" onclick="bk.flipNext()">›</button></div><footer><button class="ib" onclick="tz()" title="放大">＋</button><span id="pg">1/${finalImages.length}</span><input type="range" id="sl" min="0" max="${Math.ceil(finalImages.length/2)}" value="0" oninput="bk.goToSpread(+this.value)"><button class="ib" onclick="document.documentElement.requestFullscreen?.()" title="全螢幕">⛶</button></footer><script>${engineCode};const IMAGES=${JSON.stringify(finalImages)};let z=false;const bk=createSoftCurlBook(document.getElementById('cv'),IMAGES,${pageWSpec}/${pageHSpec},(sp,mx,tot)=>{const sl=document.getElementById('sl');sl.max=mx;sl.value=sp;document.getElementById('pg').textContent=sp===0?'1/'+tot:sp===mx?tot+'/'+tot:(sp*2)+'-'+Math.min(sp*2+1,tot)+'/'+tot;try{history.replaceState(null,'','#p='+(sp===0?1:sp===mx?tot:sp*2))}catch(x){}});const m=location.hash.match(/p=([0-9]+)/);if(m){bk.goToSpread(Math.floor(parseInt(m[1],10)/2));}function tz(){z=!z;document.getElementById('cv').style.transform=z?'scale(1.4)':'scale(1)';}<\/script></body></html>`;
+    const bgmTag = bgmDataUrl ? `<audio id="bgm" src="${bgmDataUrl}" loop></audio>` : '';
+    const bgmBtn = bgmDataUrl ? `<button class="ib muted" id="mb" onclick="tb()" title="背景音樂">🔇</button>` : '';
+    const engineCode = createRealisticPaperBook.toString();
+    const outHtml = `<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>${title}</title><style>*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}html,body{width:100%;height:100%;overflow:hidden;background:#525252;color:#e4e4e7;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif;user-select:none}body{display:flex;flex-direction:column}.corner-logo{position:fixed;top:14px;left:18px;max-height:38px;max-width:200px;object-fit:contain;z-index:40;pointer-events:none}#stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}#cv{width:100%;height:100%;display:block;cursor:grab;transition:transform .25s ease}#cv:active{cursor:grabbing}.chev{position:absolute;top:50%;transform:translateY(-50%);background:transparent;color:rgba(255,255,255,.78);border:none;font-size:40px;font-weight:300;cursor:pointer;z-index:30;padding:12px}.chev:hover{color:#fff}#prev{left:6px}#next{right:6px}#tb{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 18px 6px;z-index:25}#tb.hide{display:none}.tn{background:transparent;color:rgba(255,255,255,.65);border:none;font-size:20px;cursor:pointer;padding:4px 6px}#tt{display:flex;align-items:flex-end;gap:10px;overflow-x:auto;max-width:calc(100% - 60px);padding:4px 2px;scrollbar-width:none}#tt::-webkit-scrollbar{display:none}.ti{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;flex-shrink:0}.ts{display:flex;height:56px;border:2px solid transparent;box-shadow:0 3px 10px rgba(0,0,0,.38);background:#fff;transition:border-color .15s,transform .15s}.ti:hover .ts{transform:translateY(-2px)}.ti.on .ts{border-color:#ef4444}.ts img{height:100%;width:auto;display:block;object-fit:cover}.tm{font-size:10px;color:rgba(255,255,255,.72);font-variant-numeric:tabular-nums}.ti.on .tm{color:#fff;font-weight:600}footer{height:40px;flex-shrink:0;display:flex;align-items:center;gap:14px;padding:0 18px;background:rgba(0,0,0,.10);font-size:12px;z-index:30}.ib{background:transparent;color:#e4e4e7;border:none;cursor:pointer;font-size:16px;padding:4px;opacity:.85}.ib:hover{opacity:1;color:#fff}.ib.muted{opacity:.45}#sl{flex:1;accent-color:#fff;height:2px;cursor:pointer}#pg{min-width:44px;font-variant-numeric:tabular-nums}</style></head><body>${logoTag}${bgmTag}<div id="stage"><canvas id="cv"></canvas><button id="prev" class="chev" onclick="bk.flipPrev()">‹</button><button id="next" class="chev" onclick="bk.flipNext()">›</button></div><div id="tb"><button class="tn" onclick="document.getElementById('tt').scrollBy({left:-220,behavior:'smooth'})">‹</button><div id="tt"></div><button class="tn" onclick="document.getElementById('tt').scrollBy({left:220,behavior:'smooth'})">›</button></div><footer><button class="ib" onclick="ttb()" title="縮圖">⊞</button><button class="ib" onclick="tz()" title="放大">＋</button>${bgmBtn}<span id="pg">1/${finalImages.length}</span><input type="range" id="sl" min="0" max="${Math.ceil(finalImages.length/2)}" value="0" oninput="bk.goToSpread(+this.value)"><button class="ib" onclick="document.documentElement.requestFullscreen?.()" title="全螢幕">⛶</button></footer><script>${engineCode};const IMAGES=${JSON.stringify(finalImages)};const NN=Math.ceil(IMAGES.length/2);let z=false,mp=false;(function(){let h='';for(let sp=0;sp<=NN;sp++){const l=sp>0?IMAGES[sp*2-1]:null,r=sp<NN?IMAGES[sp*2]:null;const lb=sp===0?'1':sp===NN?''+IMAGES.length:(sp*2)+'-'+(sp*2+1);h+='<div class="ti'+(sp===0?' on':'')+'" id="th'+sp+'" onclick="bk.goToSpread('+sp+')"><div class="ts">'+(l?'<img src="'+l+'">':'')+(r?'<img src="'+r+'">':'')+'</div><span class="tm">'+lb+'</span></div>';}document.getElementById('tt').innerHTML=h;})();const bk=createRealisticPaperBook(document.getElementById('cv'),IMAGES,${pageWSpec}/${pageHSpec},(sp,mx,tot)=>{const sl=document.getElementById('sl');sl.max=mx;sl.value=sp;document.getElementById('pg').textContent=sp===0?'1/'+tot:sp===mx?tot+'/'+tot:(sp*2)+'-'+Math.min(sp*2+1,tot)+'/'+tot;document.querySelectorAll('#tt .ti').forEach(e=>e.classList.remove('on'));const a=document.getElementById('th'+sp);if(a){a.classList.add('on');a.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});}try{history.replaceState(null,'','#p='+(sp===0?1:sp===mx?tot:sp*2))}catch(x){}});const hm=location.hash.match(/p=([0-9]+)/);if(hm)bk.goToSpread(Math.floor(parseInt(hm[1],10)/2));function tz(){z=!z;document.getElementById('cv').style.transform=z?'scale(1.4)':'scale(1)';}function ttb(){document.getElementById('tb').classList.toggle('hide');setTimeout(()=>bk.resize(),30);}function tb(){const a=document.getElementById('bgm'),b=document.getElementById('mb');if(!a)return;if(mp){a.pause();mp=false;b.textContent='🔇';b.classList.add('muted');}else{a.play().then(()=>{mp=true;b.textContent='🔊';b.classList.remove('muted');}).catch(()=>{});}}if(document.getElementById('bgm')){document.addEventListener('pointerdown',function once(){if(!mp)tb();document.removeEventListener('pointerdown',once);},{once:true});}<\/script></body></html>`;
 
     const blob = new Blob([outHtml], { type: 'text/html;charset=utf-8' });
     const a = document.createElement('a');
