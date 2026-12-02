@@ -75,8 +75,11 @@
     background: #525252; overflow: hidden; min-height: 580px; user-select: none;
   }
   #cornerLogo {
-    position: absolute; top: 14px; left: 18px; max-height: 36px; max-width: 180px;
-    object-fit: contain; z-index: 25; display: none; pointer-events: none;
+    position: absolute; top: 16px; left: 20px;
+    max-width: min(260px, 24vw); max-height: min(76px, 9vh);
+    width: auto; height: auto;
+    object-fit: contain; object-position: left top;
+    z-index: 25; display: none; pointer-events: none;
   }
   #stage {
     flex: 1; position: relative; display: flex; align-items: center; justify-content: center;
@@ -264,13 +267,43 @@
     }
   }
 
+  function trimTransparentPng(dataUrl) {
+    return new Promise(res => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = img.width; c.height = img.height;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        const { data, width, height } = ctx.getImageData(0, 0, c.width, c.height);
+        let top = height, left = width, right = 0, bottom = 0;
+        for (let y = 0; y < height; y++) {
+          for (let x = 0; x < width; x++) {
+            if (data[(y * width + x) * 4 + 3] > 8) {
+              if (x < left) left = x; if (x > right) right = x;
+              if (y < top) top = y; if (y > bottom) bottom = y;
+            }
+          }
+        }
+        if (right <= left || bottom <= top) return res(dataUrl);
+        const tw = right - left + 1, th = bottom - top + 1;
+        const out = document.createElement('canvas');
+        out.width = tw; out.height = th;
+        out.getContext('2d').drawImage(c, left, top, tw, th, 0, 0, tw, th);
+        res(out.toDataURL('image/png'));
+      };
+      img.onerror = () => res(dataUrl);
+      img.src = dataUrl;
+    });
+  }
+
   document.getElementById('logoInput').addEventListener('change', e => {
     const f = e.target.files[0];
     if (!f) return;
     if (!f.name.toLowerCase().endsWith('.png') && f.type !== 'image/png') { alert('左上角 Logo 僅接受 PNG 檔案喔！'); return; }
     const r = new FileReader();
-    r.onload = () => {
-      logoDataUrl = r.result;
+    r.onload = async () => {
+      logoDataUrl = await trimTransparentPng(r.result);
       const el = document.getElementById('logoDrop');
       el.classList.add('ok'); el.textContent = '✅ ' + f.name;
       const img = document.getElementById('cornerLogo');
@@ -726,7 +759,7 @@
     const bgmTag = bgmDataUrl ? `<audio id="bgm" src="${bgmDataUrl}" loop></audio>` : '';
     const bgmBtn = bgmDataUrl ? `<button class="ib muted" id="mb" onclick="tb()" title="背景音樂">🔇</button>` : '';
     const engineCode = createSoftMeshBook.toString();
-    const outHtml = `<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>${title}</title><style>*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}html,body{width:100%;height:100%;overflow:hidden;background:#525252;color:#e4e4e7;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif;user-select:none}body{display:flex;flex-direction:column}.corner-logo{position:fixed;top:14px;left:18px;max-height:38px;max-width:200px;object-fit:contain;z-index:40;pointer-events:none}#stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}#cv{width:100%;height:100%;display:block;cursor:grab;transition:transform .25s ease}#cv:active{cursor:grabbing}.chev{position:absolute;top:50%;transform:translateY(-50%);background:transparent;color:rgba(255,255,255,.78);border:none;font-size:40px;font-weight:300;cursor:pointer;z-index:30;padding:12px}.chev:hover{color:#fff}#prev{left:6px}#next{right:6px}#tb{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 18px 6px;z-index:25}#tb.hide{display:none}.tn{background:transparent;color:rgba(255,255,255,.65);border:none;font-size:20px;cursor:pointer;padding:4px 6px}#tt{display:flex;align-items:flex-end;gap:10px;overflow-x:auto;max-width:calc(100% - 60px);padding:4px 2px;scrollbar-width:none}#tt::-webkit-scrollbar{display:none}.ti{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;flex-shrink:0}.ts{display:flex;height:56px;border:2px solid transparent;box-shadow:0 3px 10px rgba(0,0,0,.38);background:#fff;transition:border-color .15s,transform .15s}.ti:hover .ts{transform:translateY(-2px)}.ti.on .ts{border-color:#ef4444}.ts img{height:100%;width:auto;display:block;object-fit:cover}.tm{font-size:10px;color:rgba(255,255,255,.72);font-variant-numeric:tabular-nums}.ti.on .tm{color:#fff;font-weight:600}footer{height:40px;flex-shrink:0;display:flex;align-items:center;gap:14px;padding:0 18px;background:rgba(0,0,0,.10);font-size:12px;z-index:30}.ib{background:transparent;color:#e4e4e7;border:none;cursor:pointer;font-size:16px;padding:4px;opacity:.85}.ib:hover{opacity:1;color:#fff}.ib.muted{opacity:.45}#sl{flex:1;accent-color:#fff;height:2px;cursor:pointer}#pg{min-width:44px;font-variant-numeric:tabular-nums}</style></head><body>${logoTag}${bgmTag}<div id="stage"><canvas id="cv"></canvas><button id="prev" class="chev" onclick="bk.flipPrev()">‹</button><button id="next" class="chev" onclick="bk.flipNext()">›</button></div><div id="tb"><button class="tn" onclick="document.getElementById('tt').scrollBy({left:-220,behavior:'smooth'})">‹</button><div id="tt"></div><button class="tn" onclick="document.getElementById('tt').scrollBy({left:220,behavior:'smooth'})">›</button></div><footer><button class="ib" onclick="ttb()" title="縮圖">⊞</button><button class="ib" onclick="tz()" title="放大">＋</button>${bgmBtn}<span id="pg">1/${finalImages.length}</span><input type="range" id="sl" min="0" max="${Math.ceil(finalImages.length/2)}" value="0" oninput="bk.goToSpread(+this.value)"><button class="ib" onclick="document.documentElement.requestFullscreen?.()" title="全螢幕">⛶</button></footer><script>${engineCode};const IMAGES=${JSON.stringify(finalImages)};const NN=Math.ceil(IMAGES.length/2);let z=false,mp=false;(function(){let h='';for(let sp=0;sp<=NN;sp++){const l=sp>0?IMAGES[sp*2-1]:null,r=sp<NN?IMAGES[sp*2]:null;const lb=sp===0?'1':sp===NN?''+IMAGES.length:(sp*2)+'-'+(sp*2+1);h+='<div class="ti'+(sp===0?' on':'')+'" id="th'+sp+'" onclick="bk.goToSpread('+sp+')"><div class="ts">'+(l?'<img src="'+l+'">':'')+(r?'<img src="'+r+'">':'')+'</div><span class="tm">'+lb+'</span></div>';}document.getElementById('tt').innerHTML=h;})();const bk=createSoftMeshBook(document.getElementById('cv'),IMAGES,${pageWSpec}/${pageHSpec},(sp,mx,tot)=>{const sl=document.getElementById('sl');sl.max=mx;sl.value=sp;document.getElementById('pg').textContent=sp===0?'1/'+tot:sp===mx?tot+'/'+tot:(sp*2)+'-'+Math.min(sp*2+1,tot)+'/'+tot;document.querySelectorAll('#tt .ti').forEach(e=>e.classList.remove('on'));const a=document.getElementById('th'+sp);if(a){a.classList.add('on');a.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});}try{history.replaceState(null,'','#p='+(sp===0?1:sp===mx?tot:sp*2))}catch(x){}});const hm=location.hash.match(/p=([0-9]+)/);if(hm)bk.goToSpread(Math.floor(parseInt(hm[1],10)/2));function tz(){z=!z;document.getElementById('cv').style.transform=z?'scale(1.4)':'scale(1)';}function ttb(){document.getElementById('tb').classList.toggle('hide');setTimeout(()=>bk.resize(),30);}function tb(){const a=document.getElementById('bgm'),b=document.getElementById('mb');if(!a)return;if(mp){a.pause();mp=false;b.textContent='🔇';b.classList.add('muted');}else{a.play().then(()=>{mp=true;b.textContent='🔊';b.classList.remove('muted');}).catch(()=>{});}}if(document.getElementById('bgm')){document.addEventListener('pointerdown',function once(){if(!mp)tb();document.removeEventListener('pointerdown',once);},{once:true});}<\/script></body></html>`;
+    const outHtml = `<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>${title}</title><style>*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}html,body{width:100%;height:100%;overflow:hidden;background:#525252;color:#e4e4e7;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif;user-select:none}body{display:flex;flex-direction:column}.corner-logo{position:fixed;top:16px;left:20px;max-width:min(260px,24vw);max-height:min(76px,9vh);width:auto;height:auto;object-fit:contain;object-position:left top;z-index:40;pointer-events:none}#stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}#cv{width:100%;height:100%;display:block;cursor:grab;transition:transform .25s ease}#cv:active{cursor:grabbing}.chev{position:absolute;top:50%;transform:translateY(-50%);background:transparent;color:rgba(255,255,255,.78);border:none;font-size:40px;font-weight:300;cursor:pointer;z-index:30;padding:12px}.chev:hover{color:#fff}#prev{left:6px}#next{right:6px}#tb{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 18px 6px;z-index:25}#tb.hide{display:none}.tn{background:transparent;color:rgba(255,255,255,.65);border:none;font-size:20px;cursor:pointer;padding:4px 6px}#tt{display:flex;align-items:flex-end;gap:10px;overflow-x:auto;max-width:calc(100% - 60px);padding:4px 2px;scrollbar-width:none}#tt::-webkit-scrollbar{display:none}.ti{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;flex-shrink:0}.ts{display:flex;height:56px;border:2px solid transparent;box-shadow:0 3px 10px rgba(0,0,0,.38);background:#fff;transition:border-color .15s,transform .15s}.ti:hover .ts{transform:translateY(-2px)}.ti.on .ts{border-color:#ef4444}.ts img{height:100%;width:auto;display:block;object-fit:cover}.tm{font-size:10px;color:rgba(255,255,255,.72);font-variant-numeric:tabular-nums}.ti.on .tm{color:#fff;font-weight:600}footer{height:40px;flex-shrink:0;display:flex;align-items:center;gap:14px;padding:0 18px;background:rgba(0,0,0,.10);font-size:12px;z-index:30}.ib{background:transparent;color:#e4e4e7;border:none;cursor:pointer;font-size:16px;padding:4px;opacity:.85}.ib:hover{opacity:1;color:#fff}.ib.muted{opacity:.45}#sl{flex:1;accent-color:#fff;height:2px;cursor:pointer}#pg{min-width:44px;font-variant-numeric:tabular-nums}</style></head><body>${logoTag}${bgmTag}<div id="stage"><canvas id="cv"></canvas><button id="prev" class="chev" onclick="bk.flipPrev()">‹</button><button id="next" class="chev" onclick="bk.flipNext()">›</button></div><div id="tb"><button class="tn" onclick="document.getElementById('tt').scrollBy({left:-220,behavior:'smooth'})">‹</button><div id="tt"></div><button class="tn" onclick="document.getElementById('tt').scrollBy({left:220,behavior:'smooth'})">›</button></div><footer><button class="ib" onclick="ttb()" title="縮圖">⊞</button><button class="ib" onclick="tz()" title="放大">＋</button>${bgmBtn}<span id="pg">1/${finalImages.length}</span><input type="range" id="sl" min="0" max="${Math.ceil(finalImages.length/2)}" value="0" oninput="bk.goToSpread(+this.value)"><button class="ib" onclick="document.documentElement.requestFullscreen?.()" title="全螢幕">⛶</button></footer><script>${engineCode};const IMAGES=${JSON.stringify(finalImages)};const NN=Math.ceil(IMAGES.length/2);let z=false,mp=false;(function(){let h='';for(let sp=0;sp<=NN;sp++){const l=sp>0?IMAGES[sp*2-1]:null,r=sp<NN?IMAGES[sp*2]:null;const lb=sp===0?'1':sp===NN?''+IMAGES.length:(sp*2)+'-'+(sp*2+1);h+='<div class="ti'+(sp===0?' on':'')+'" id="th'+sp+'" onclick="bk.goToSpread('+sp+')"><div class="ts">'+(l?'<img src="'+l+'">':'')+(r?'<img src="'+r+'">':'')+'</div><span class="tm">'+lb+'</span></div>';}document.getElementById('tt').innerHTML=h;})();const bk=createSoftMeshBook(document.getElementById('cv'),IMAGES,${pageWSpec}/${pageHSpec},(sp,mx,tot)=>{const sl=document.getElementById('sl');sl.max=mx;sl.value=sp;document.getElementById('pg').textContent=sp===0?'1/'+tot:sp===mx?tot+'/'+tot:(sp*2)+'-'+Math.min(sp*2+1,tot)+'/'+tot;document.querySelectorAll('#tt .ti').forEach(e=>e.classList.remove('on'));const a=document.getElementById('th'+sp);if(a){a.classList.add('on');a.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});}try{history.replaceState(null,'','#p='+(sp===0?1:sp===mx?tot:sp*2))}catch(x){}});const hm=location.hash.match(/p=([0-9]+)/);if(hm)bk.goToSpread(Math.floor(parseInt(hm[1],10)/2));function tz(){z=!z;document.getElementById('cv').style.transform=z?'scale(1.4)':'scale(1)';}function ttb(){document.getElementById('tb').classList.toggle('hide');setTimeout(()=>bk.resize(),30);}function tb(){const a=document.getElementById('bgm'),b=document.getElementById('mb');if(!a)return;if(mp){a.pause();mp=false;b.textContent='🔇';b.classList.add('muted');}else{a.play().then(()=>{mp=true;b.textContent='🔊';b.classList.remove('muted');}).catch(()=>{});}}if(document.getElementById('bgm')){document.addEventListener('pointerdown',function once(){if(!mp)tb();document.removeEventListener('pointerdown',once);},{once:true});}<\/script></body></html>`;
 
     const blob = new Blob([outHtml], { type: 'text/html;charset=utf-8' });
     const a = document.createElement('a');
