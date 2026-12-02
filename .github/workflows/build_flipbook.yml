@@ -58,8 +58,14 @@ jobs:
                   else:
                       with open(logo_raw, "rb") as lf:
                           logo_bytes = lf.read()
-                  if logo_bytes:
-                      b64_logo = base64.b64encode(logo_bytes).decode()
+                                   if logo_bytes:
+                      lim = Image.open(io.BytesIO(logo_bytes)).convert("RGBA")
+                      bbox = lim.getbbox()
+                      if bbox:
+                          lim = lim.crop(bbox)
+                      lbuf = io.BytesIO()
+                      lim.save(lbuf, format="PNG")
+                      b64_logo = base64.b64encode(lbuf.getvalue()).decode()
                       logo_tag = '<img class="corner-logo" src="data:image/png;base64,' + b64_logo + '" alt="Logo">'
 
           bgm_tag = ""
