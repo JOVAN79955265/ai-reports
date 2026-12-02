@@ -30,7 +30,7 @@ jobs:
           LINE_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
         run: |
           python3 - << 'EOF'
-          import os, io, json, base64, time, gdown, fitz
+          import os, io, json, base64, time, zipfile, gdown, fitz
           from PIL import Image
 
           file_id = os.environ["FILE_ID"]
@@ -45,12 +45,22 @@ jobs:
 
           logo_tag = ""
           if logo_id:
-              logo_path = "/tmp/logo.png"
-              gdown.download(id=logo_id, output=logo_path, quiet=False)
-              if os.path.exists(logo_path):
-                  with open(logo_path, "rb") as lf:
-                      b64_logo = base64.b64encode(lf.read()).decode()
-                  logo_tag = '<img class="corner-logo" src="data:image/png;base64,' + b64_logo + '" alt="Logo">'
+              logo_raw = "/tmp/logo_raw"
+              gdown.download(id=logo_id, output=logo_raw, quiet=False)
+              if os.path.exists(logo_raw):
+                  logo_bytes = None
+                  if zipfile.is_zipfile(logo_raw):
+                      with zipfile.ZipFile(logo_raw) as zf:
+                          for name in zf.namelist():
+                              if name.lower().endswith(".png") and not name.startswith("__MACOSX"):
+                                  logo_bytes = zf.read(name)
+                                  break
+                  else:
+                      with open(logo_raw, "rb") as lf:
+                          logo_bytes = lf.read()
+                  if logo_bytes:
+                      b64_logo = base64.b64encode(logo_bytes).decode()
+                      logo_tag = '<img class="corner-logo" src="data:image/png;base64,' + b64_logo + '" alt="Logo">'
 
           bgm_tag = ""
           bgm_btn = ""
@@ -91,32 +101,13 @@ jobs:
           num_sheets = (total + 1) // 2
 
           TEMPLATE = r'''<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>__TITLE__</title><style>*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}html,body{width:100%;height:100%;overflow:hidden;background:#525252;color:#e4e4e7;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif;user-select:none}body{display:flex;flex-direction:column}.corner-logo{position:fixed;top:14px;left:18px;max-height:38px;max-width:200px;object-fit:contain;z-index:40;pointer-events:none}#stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}#cv{width:100%;height:100%;display:block;cursor:grab;transition:transform .25s ease}#cv:active{cursor:grabbing}.chev{position:absolute;top:50%;transform:translateY(-50%);background:transparent;color:rgba(255,255,255,.78);border:none;font-size:40px;font-weight:300;cursor:pointer;z-index:30;padding:12px}.chev:hover{color:#fff}#prev{left:6px}#next{right:6px}#tb{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 18px 6px;z-index:25}#tb.hide{display:none}.tn{background:transparent;color:rgba(255,255,255,.65);border:none;font-size:20px;cursor:pointer;padding:4px 6px}#tt{display:flex;align-items:flex-end;gap:10px;overflow-x:auto;max-width:calc(100% - 60px);padding:4px 2px;scrollbar-width:none}#tt::-webkit-scrollbar{display:none}.ti{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;flex-shrink:0}.ts{display:flex;height:56px;border:2px solid transparent;box-shadow:0 3px 10px rgba(0,0,0,.38);background:#fff;transition:border-color .15s,transform .15s}.ti:hover .ts{transform:translateY(-2px)}.ti.on .ts{border-color:#ef4444}.ts img{height:100%;width:auto;display:block;object-fit:cover}.tm{font-size:10px;color:rgba(255,255,255,.72);font-variant-numeric:tabular-nums}.ti.on .tm{color:#fff;font-weight:600}footer{height:40px;flex-shrink:0;display:flex;align-items:center;gap:14px;padding:0 18px;background:rgba(0,0,0,.10);font-size:12px;z-index:30}.ib{background:transparent;color:#e4e4e7;border:none;cursor:pointer;font-size:16px;padding:4px;opacity:.85}.ib:hover{opacity:1;color:#fff}.ib.muted{opacity:.45}#sl{flex:1;accent-color:#fff;height:2px;cursor:pointer}#pg{min-width:44px;font-variant-numeric:tabular-nums}</style></head><body>__LOGO_TAG____BGM_TAG__<div id="stage"><canvas id="cv"></canvas><button id="prev" class="chev" onclick="bk.flipPrev()">‹</button><button id="next" class="chev" onclick="bk.flipNext()">›</button></div><div id="tb"><button class="tn" onclick="document.getElementById('tt').scrollBy({left:-220,behavior:'smooth'})">‹</button><div id="tt"></div><button class="tn" onclick="document.getElementById('tt').scrollBy({left:220,behavior:'smooth'})">›</button></div><footer><button class="ib" onclick="ttb()" title="縮圖">⊞</button><button class="ib" onclick="tz()" title="放大">＋</button>__BGM_BTN__<span id="pg">1/__TOTAL__</span><input type="range" id="sl" min="0" max="__NUM_SHEETS__" value="0" oninput="bk.goToSpread(+this.value)"><button class="ib" onclick="document.documentElement.requestFullscreen?.()" title="全螢幕">⛶</button></footer><script>
-          function createRealisticPaperBook(canvas, srcList, aspect, onChange) {
+          function createSoftMeshBook(canvas, srcList, aspect, onChange) {
             const ctx = canvas.getContext('2d');
             const imgs = srcList.map(s => { const i = new Image(); i.src = s; return i; });
-            const N = Math.ceil(imgs.length / 2);
+            const N = Math.ceil(imgs.length / 2), STRIPS = 44, FLEX = 0.42;
             let spread = 0, W = 400, H = 533, ox = 0, oy = 0, cw = 800, ch = 600, dpr = 1;
-            let mode = 'idle', dir = 0, cornerY = 1, curlP = null, rafId = null;
-            function clampPaperPoint(px, py, d, cy) {
-              const cY = cy ? H : 0;
-              const clampedX = Math.max(1, Math.min(2 * W - 1, px));
-              const prog = d > 0 ? (2 * W - clampedX) / (2 * W) : clampedX / (2 * W);
-              const maxLift = H * (0.14 * Math.pow(1 - prog, 1.7) + 0.038 * Math.sin(prog * Math.PI));
-              const rawDy = py - cY;
-              const inwardDy = cy ? Math.min(0, Math.max(-maxLift, rawDy)) : Math.max(0, Math.min(maxLift, rawDy));
-              let x = clampedX, y = cY + inwardDy;
-              const sNear = { x: W, y: cY }, sFar = { x: W, y: cy ? 0 : H };
-              const rNear = W - 0.5, rFar = Math.hypot(W, H) - 0.5;
-              for (let k = 0; k < 2; k++) {
-                let dx = x - sNear.x, dy = y - sNear.y, dist = Math.hypot(dx, dy);
-                if (dist > rNear) { x = sNear.x + dx / dist * rNear; y = sNear.y + dy / dist * rNear; }
-                dx = x - sFar.x; dy = y - sFar.y; dist = Math.hypot(dx, dy);
-                if (dist > rFar) { x = sFar.x + dx / dist * rFar; y = sFar.y + dy / dist * rFar; }
-              }
-              const cx = d > 0 ? 2 * W : 0;
-              if (Math.hypot(x - cx, y - cY) < 1) x = cx + (d > 0 ? -1 : 1);
-              return { x, y };
-            }
+            let mode = 'idle', dir = 0, prog = 0, cornerBias = 1, rafId = null;
+            function smoothstep(x) { const c = Math.max(0, Math.min(1, x)); return c * c * (3 - 2 * c); }
             function spreadCenterOffset(sp) { return sp === 0 ? -W / 2 : sp === N ? W / 2 : 0; }
             function getPagesForSpread(sp) { return { left: sp > 0 ? imgs[sp * 2 - 1] : null, right: sp < N ? imgs[sp * 2] : null }; }
             function resize() {
@@ -124,168 +115,179 @@ jobs:
               cw = Math.max(300, rect.width); ch = Math.max(260, rect.height);
               dpr = Math.min(window.devicePixelRatio || 1, 2);
               canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
-              const padX = cw < 700 ? 18 : 72, padY = 22;
+              const padX = cw < 700 ? 18 : 72, padY = 44;
               const availW = cw - padX * 2, availH = ch - padY * 2;
               H = availH; W = Math.round(H * aspect);
               if (W * 2 > availW) { W = Math.floor(availW / 2); H = Math.round(W / aspect); }
               ox = Math.round((cw - 2 * W) / 2); oy = Math.round((ch - H) / 2);
               draw();
             }
-            function drawBookShadow(bx, by, aL, aR) {
-              if (aL > 0.01) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,' + (0.40 * aL).toFixed(3) + ')'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; ctx.fillStyle = '#525252'; ctx.fillRect(bx + 2, by + 2, W - 4, H - 4); ctx.restore(); }
-              if (aR > 0.01) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,' + (0.40 * aR).toFixed(3) + ')'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; ctx.fillStyle = '#525252'; ctx.fillRect(bx + W + 2, by + 2, W - 4, H - 4); ctx.restore(); }
+            function drawFlatPageShadow(x, y, w, h) {
+              ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.40)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y, w, h); ctx.restore();
             }
             function drawSpineShadow(bx, by, a) {
               if (a <= 0.01) return;
               const g = ctx.createLinearGradient(bx + W - 26, 0, bx + W + 26, 0);
-              g.addColorStop(0, 'rgba(0,0,0,0)');
-              g.addColorStop(0.45, 'rgba(0,0,0,' + (0.16 * a).toFixed(3) + ')');
-              g.addColorStop(0.5, 'rgba(0,0,0,' + (0.26 * a).toFixed(3) + ')');
-              g.addColorStop(0.55, 'rgba(0,0,0,' + (0.14 * a).toFixed(3) + ')');
-              g.addColorStop(1, 'rgba(0,0,0,0)');
-              ctx.fillStyle = g; ctx.fillRect(bx + W - 26, by, 52, H);
+              g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.45, 'rgba(0,0,0,' + (0.16 * a).toFixed(3) + ')');
+              g.addColorStop(0.5, 'rgba(0,0,0,' + (0.26 * a).toFixed(3) + ')'); g.addColorStop(0.55, 'rgba(0,0,0,' + (0.14 * a).toFixed(3) + ')');
+              g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(bx + W - 26, by, 52, H);
             }
             function drawImgSafe(im, x, y, w, h) { if (im && im.complete && im.naturalWidth > 0) ctx.drawImage(im, x, y, w, h); }
+            function expandTri(x0, y0, x1, y1, x2, y2, pad) {
+              const area = (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0), sgn = area >= 0 ? 1 : -1;
+              function off(ax, ay, bx, by) { const dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy) || 1; const nx = sgn * (dy / l) * pad, ny = sgn * (-dx / l) * pad; return [ax + nx, ay + ny, bx + nx, by + ny]; }
+              function inter(l1, l2) { const [x1, y1, x2, y2] = l1, [x3, y3, x4, y4] = l2; const d = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4); if (Math.abs(d) < 1e-6) return [x2, y2]; const t = ((x1 - x3) * (y3 - y4) - (y1 - y3) * (x3 - x4)) / d; return [x1 + t * (x2 - x1), y1 + t * (y2 - y1)]; }
+              const e01 = off(x0, y0, x1, y1), e12 = off(x1, y1, x2, y2), e20 = off(x2, y2, x0, y0);
+              return [inter(e20, e01), inter(e01, e12), inter(e12, e20)];
+            }
+            function drawTexturedTri(img, x0, y0, x1, y1, x2, y2, u0, v0, u1, v1, u2, v2) {
+              const denom = u0 * (v1 - v2) + u1 * (v2 - v0) + u2 * (v0 - v1);
+              if (Math.abs(denom) < 1e-5) return;
+              const a = (x0 * (v1 - v2) + x1 * (v2 - v0) + x2 * (v0 - v1)) / denom, b = (y0 * (v1 - v2) + y1 * (v2 - v0) + y2 * (v0 - v1)) / denom;
+              const c = (x0 * (u2 - u1) + x1 * (u0 - u2) + x2 * (u1 - u0)) / denom, d = (y0 * (u2 - u1) + y1 * (u0 - u2) + y2 * (u1 - u0)) / denom;
+              const e = (x0 * (u1 * v2 - u2 * v1) + x1 * (u2 * v0 - u0 * v2) + x2 * (u0 * v1 - u1 * v0)) / denom, f = (y0 * (u1 * v2 - u2 * v1) + y1 * (u2 * v0 - u0 * v2) + y2 * (u0 * v1 - u1 * v0)) / denom;
+              const [p0, p1, p2] = expandTri(x0, y0, x1, y1, x2, y2, 0.85);
+              ctx.save(); ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.closePath(); ctx.clip();
+              ctx.transform(a, b, c, d, e, f); ctx.drawImage(img, 0, 0); ctx.restore();
+            }
+            function computeCurve(tEdge, signDir) {
+              const ds = W / STRIPS, pts = new Array(STRIPS + 1); pts[0] = { x: 0, z: 0 };
+              let cx = 0, cz = 0;
+              for (let i = 1; i <= STRIPS; i++) {
+                const uMid = (i - 0.5) / STRIPS;
+                const ang = smoothstep(tEdge * (1 + FLEX) - (1 - uMid) * FLEX) * Math.PI;
+                cx += signDir * ds * Math.cos(ang); cz += ds * Math.sin(ang);
+                pts[i] = { x: cx, z: cz };
+              }
+              return pts;
+            }
+            function shadeSurface(indices, pTop, pBot, isFront, archAlpha) {
+              if (!indices.length || archAlpha <= 0.01) return;
+              const first = indices[0], last = indices[indices.length - 1];
+              ctx.save(); ctx.beginPath(); ctx.moveTo(pTop[first].x, pTop[first].y);
+              for (let j = 0; j < indices.length; j++) { const id = indices[j] + 1; ctx.lineTo(pTop[id].x, pTop[id].y); }
+              for (let j = indices.length - 1; j >= 0; j--) { const id = indices[j] + 1; ctx.lineTo(pBot[id].x, pBot[id].y); }
+              ctx.lineTo(pBot[first].x, pBot[first].y); ctx.closePath();
+              const xStart = (pTop[first].x + pBot[first].x) * 0.5, xEnd = (pTop[last + 1].x + pBot[last + 1].x) * 0.5;
+              if (Math.abs(xEnd - xStart) > 2) {
+                const g = ctx.createLinearGradient(xStart, 0, xEnd, 0);
+                if (isFront) {
+                  g.addColorStop(0, 'rgba(0,0,0,' + (0.16 * archAlpha).toFixed(3) + ')'); g.addColorStop(0.55, 'rgba(255,255,255,' + (0.06 * archAlpha).toFixed(3) + ')');
+                  g.addColorStop(0.85, 'rgba(0,0,0,' + (0.14 * archAlpha).toFixed(3) + ')'); g.addColorStop(1, 'rgba(0,0,0,' + (0.28 * archAlpha).toFixed(3) + ')');
+                } else {
+                  g.addColorStop(0, 'rgba(0,0,0,' + (0.28 * archAlpha).toFixed(3) + ')'); g.addColorStop(0.28, 'rgba(255,255,255,' + (0.20 * archAlpha).toFixed(3) + ')');
+                  g.addColorStop(0.65, 'rgba(0,0,0,' + (0.04 * archAlpha).toFixed(3) + ')'); g.addColorStop(1, 'rgba(0,0,0,0)');
+                }
+                ctx.fillStyle = g; ctx.fill();
+              }
+              ctx.restore();
+            }
+            function drawCurvedSheet(bx, by, frontImg, backImg, t, signDir) {
+              const fov = H * 4.0, lead = 0.022 * Math.sin(t * Math.PI);
+              const tTop = Math.max(0, Math.min(1, t - cornerBias * lead)), tBot = Math.max(0, Math.min(1, t + cornerBias * lead));
+              const topPts = computeCurve(tTop, signDir), botPts = computeCurve(tBot, signDir);
+              const pTop = new Array(STRIPS + 1), pBot = new Array(STRIPS + 1);
+              for (let i = 0; i <= STRIPS; i++) {
+                const scT = fov / (fov - topPts[i].z * 0.48), scB = fov / (fov - botPts[i].z * 0.48);
+                pTop[i] = { x: bx + W + topPts[i].x * scT, y: by + H / 2 - (H / 2) * scT };
+                pBot[i] = { x: bx + W + botPts[i].x * scB, y: by + H / 2 + (H / 2) * scB };
+              }
+              const archAlpha = Math.sin(t * Math.PI);
+              if (archAlpha > 0.01) {
+                let minX = bx + W, maxX = bx + W;
+                for (let i = 0; i <= STRIPS; i++) { const sx = bx + W + (topPts[i].x + botPts[i].x) * 0.5; if (sx < minX) minX = sx; if (sx > maxX) maxX = sx; }
+                ctx.save(); ctx.beginPath();
+                const cur = getPagesForSpread(spread), nxt = getPagesForSpread(spread + dir);
+                if (dir > 0 ? cur.left : nxt.left) ctx.rect(bx, by, W, H);
+                if (dir > 0 ? nxt.right : cur.right) ctx.rect(bx + W, by, W, H);
+                ctx.clip();
+                const shG = ctx.createLinearGradient(minX - 28, 0, maxX + 28, 0);
+                shG.addColorStop(0, 'rgba(0,0,0,0)'); shG.addColorStop(0.5, 'rgba(0,0,0,' + (0.34 * archAlpha).toFixed(3) + ')'); shG.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = shG; ctx.fillRect(minX - 28, by, (maxX - minX) + 56, H); ctx.restore();
+              }
+              const frontIdx = [], backIdx = [];
+              for (let i = 0; i < STRIPS; i++) {
+                const dxMid = ((pTop[i + 1].x + pBot[i + 1].x) - (pTop[i].x + pBot[i].x)) * 0.5;
+                if (signDir > 0 ? (dxMid >= 0) : (dxMid <= 0)) frontIdx.push(i); else backIdx.push(i);
+              }
+              function renderGroup(indices, isFront) {
+                const img = isFront ? frontImg : backImg;
+                if (!indices.length || !img || !img.complete || img.naturalWidth === 0) return;
+                const iw = img.naturalWidth, ih = img.naturalHeight;
+                for (let j = 0; j < indices.length; j++) {
+                  const i = indices[j], tl = pTop[i], tr = pTop[i + 1], bl = pBot[i], br = pBot[i + 1];
+                  const u0 = i / STRIPS, u1 = (i + 1) / STRIPS;
+                  let su0, su1;
+                  if ((signDir > 0 && isFront) || (signDir < 0 && !isFront)) { su0 = u0 * iw; su1 = u1 * iw; }
+                  else { su0 = (1 - u0) * iw; su1 = (1 - u1) * iw; }
+                  drawTexturedTri(img, tl.x, tl.y, tr.x, tr.y, bl.x, bl.y, su0, 0, su1, 0, su0, ih);
+                  drawTexturedTri(img, tr.x, tr.y, br.x, br.y, bl.x, bl.y, su1, 0, su1, ih, su0, ih);
+                }
+                shadeSurface(indices, pTop, pBot, isFront, archAlpha);
+              }
+              renderGroup(frontIdx, true); renderGroup(backIdx, false);
+            }
             function draw() {
               ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, cw, ch);
               const cur = getPagesForSpread(spread);
-              let shiftX = spreadCenterOffset(spread), prog = 0;
-              if (curlP && dir !== 0) {
-                const Pt = clampPaperPoint(curlP.x, curlP.y, dir, cornerY);
-                prog = dir > 0 ? Math.max(0, Math.min(1, (2 * W - Pt.x) / (2 * W))) : Math.max(0, Math.min(1, Pt.x / (2 * W)));
-                const s0 = spreadCenterOffset(spread), s1 = spreadCenterOffset(spread + dir);
-                shiftX = s0 + (s1 - s0) * prog;
-              }
-              const bx = ox + shiftX, by = oy, diag = Math.hypot(2 * W, H) + 80;
-              if (!curlP || dir === 0) {
-                drawBookShadow(bx, by, cur.left ? 1 : 0, cur.right ? 1 : 0);
-                if (cur.left) drawImgSafe(cur.left, bx, by, W, H);
-                if (cur.right) drawImgSafe(cur.right, bx + W, by, W, H);
+              let shiftX = spreadCenterOffset(spread);
+              if (dir !== 0 && prog > 0) { const s0 = spreadCenterOffset(spread), s1 = spreadCenterOffset(spread + dir); shiftX = s0 + (s1 - s0) * smoothstep(prog); }
+              const bx = ox + shiftX, by = oy;
+              if (dir === 0 || prog <= 0.001) {
+                if (cur.left) { drawFlatPageShadow(bx, by, W, H); drawImgSafe(cur.left, bx, by, W, H); }
+                if (cur.right) { drawFlatPageShadow(bx + W, by, W, H); drawImgSafe(cur.right, bx + W, by, W, H); }
                 if (cur.left && cur.right) drawSpineShadow(bx, by, 1);
                 return;
               }
               const nxt = getPagesForSpread(spread + dir);
-              const C = { x: dir > 0 ? 2 * W : 0, y: cornerY ? H : 0 };
-              const P = clampPaperPoint(curlP.x, curlP.y, dir, cornerY);
-              const M = { x: (C.x + P.x) / 2, y: (C.y + P.y) / 2 };
-              const dx = C.x - P.x, dy = C.y - P.y, foldDist = Math.hypot(dx, dy);
-              const nx = dx / foldDist, ny = dy / foldDist, angle = Math.atan2(ny, nx);
-              const ci = Math.sin(Math.min(1, Math.max(0.05, prog)) * Math.PI);
-              ctx.save(); ctx.translate(bx, by);
               if (dir > 0) {
-                drawBookShadow(0, 0, cur.left ? 1 : prog, nxt.right ? 1 : (1 - prog));
-                if (cur.left) drawImgSafe(cur.left, 0, 0, W, H);
-                ctx.save(); ctx.beginPath(); ctx.rect(W, 0, W, H); ctx.clip();
-                ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle); ctx.beginPath(); ctx.rect(-diag, -diag, diag, diag * 2); ctx.clip(); ctx.restore();
-                drawImgSafe(cur.right, W, 0, W, H);
-                ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle);
-                const bw = Math.min(36, foldDist * 0.25), bg = ctx.createLinearGradient(-bw, 0, 0, 0);
-                bg.addColorStop(0, 'rgba(0,0,0,0)'); bg.addColorStop(1, 'rgba(0,0,0,' + (0.14 * ci).toFixed(3) + ')');
-                ctx.fillStyle = bg; ctx.fillRect(-bw, -diag, bw, diag * 2); ctx.restore(); ctx.restore();
-                if (nxt.right) {
-                  ctx.save(); ctx.beginPath(); ctx.rect(W, 0, W, H); ctx.clip();
-                  ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle); ctx.beginPath(); ctx.rect(0, -diag, diag, diag * 2); ctx.clip(); ctx.restore();
-                  drawImgSafe(nxt.right, W, 0, W, H);
-                  ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle);
-                  const sw = Math.min(95, foldDist * 0.55), sg = ctx.createLinearGradient(0, 0, sw, 0);
-                  sg.addColorStop(0, 'rgba(0,0,0,' + (0.42 * ci).toFixed(3) + ')'); sg.addColorStop(0.35, 'rgba(0,0,0,' + (0.18 * ci).toFixed(3) + ')'); sg.addColorStop(1, 'rgba(0,0,0,0)');
-                  ctx.fillStyle = sg; ctx.fillRect(0, -diag, sw, diag * 2); ctx.restore(); ctx.restore();
-                }
-                drawSpineShadow(0, 0, cur.left && nxt.right ? 1 : cur.left ? (1 - prog) : prog);
-                if (nxt.left) {
-                  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 2 * W, H); ctx.clip();
-                  ctx.translate(M.x, M.y); ctx.rotate(angle);
-                  const castW = Math.min(55, foldDist * 0.35), cg = ctx.createLinearGradient(-castW, 0, 0, 0);
-                  cg.addColorStop(0, 'rgba(0,0,0,0)'); cg.addColorStop(1, 'rgba(0,0,0,' + (0.18 * ci).toFixed(3) + ')');
-                  ctx.fillStyle = cg; ctx.fillRect(-castW, -diag, castW, diag * 2); ctx.restore();
-                  ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle); ctx.scale(-1, 1); ctx.rotate(-angle); ctx.translate(-M.x, -M.y);
-                  ctx.beginPath(); ctx.rect(W, 0, W, H); ctx.clip();
-                  ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle); ctx.beginPath(); ctx.rect(0, -diag, diag, diag * 2); ctx.clip(); ctx.restore();
-                  ctx.save(); ctx.translate(2 * W, 0); ctx.scale(-1, 1); drawImgSafe(nxt.left, 0, 0, W, H); ctx.restore();
-                  ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle);
-                  const gw = Math.min(115, foldDist * 0.65), pg = ctx.createLinearGradient(0, 0, gw, 0);
-                  pg.addColorStop(0, 'rgba(0,0,0,' + (0.28 * ci).toFixed(3) + ')'); pg.addColorStop(0.18, 'rgba(255,255,255,' + (0.34 * ci).toFixed(3) + ')'); pg.addColorStop(0.45, 'rgba(0,0,0,' + (0.08 * ci).toFixed(3) + ')'); pg.addColorStop(1, 'rgba(0,0,0,0)');
-                  ctx.fillStyle = pg; ctx.fillRect(0, -diag, gw, diag * 2); ctx.restore(); ctx.restore();
-                }
+                if (cur.left) { drawFlatPageShadow(bx, by, W, H); drawImgSafe(cur.left, bx, by, W, H); }
+                if (nxt.right) { drawFlatPageShadow(bx + W, by, W, H); drawImgSafe(nxt.right, bx + W, by, W, H); }
+                drawSpineShadow(bx, by, (cur.left && nxt.right) ? 1 : (cur.left ? (1 - prog) : prog));
+                drawCurvedSheet(bx, by, cur.right, nxt.left, prog, 1);
               } else {
-                drawBookShadow(0, 0, nxt.left ? 1 : (1 - prog), cur.right ? 1 : prog);
-                if (cur.right) drawImgSafe(cur.right, W, 0, W, H);
-                ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
-                ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle); ctx.beginPath(); ctx.rect(-diag, -diag, diag, diag * 2); ctx.clip(); ctx.restore();
-                drawImgSafe(cur.left, 0, 0, W, H);
-                ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle);
-                const bw = Math.min(36, foldDist * 0.25), bg = ctx.createLinearGradient(-bw, 0, 0, 0);
-                bg.addColorStop(0, 'rgba(0,0,0,0)'); bg.addColorStop(1, 'rgba(0,0,0,' + (0.14 * ci).toFixed(3) + ')');
-                ctx.fillStyle = bg; ctx.fillRect(-bw, -diag, bw, diag * 2); ctx.restore(); ctx.restore();
-                if (nxt.left) {
-                  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
-                  ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle); ctx.beginPath(); ctx.rect(0, -diag, diag, diag * 2); ctx.clip(); ctx.restore();
-                  drawImgSafe(nxt.left, 0, 0, W, H);
-                  ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle);
-                  const sw = Math.min(95, foldDist * 0.55), sg = ctx.createLinearGradient(0, 0, sw, 0);
-                  sg.addColorStop(0, 'rgba(0,0,0,' + (0.42 * ci).toFixed(3) + ')'); sg.addColorStop(0.35, 'rgba(0,0,0,' + (0.18 * ci).toFixed(3) + ')'); sg.addColorStop(1, 'rgba(0,0,0,0)');
-                  ctx.fillStyle = sg; ctx.fillRect(0, -diag, sw, diag * 2); ctx.restore(); ctx.restore();
-                }
-                drawSpineShadow(0, 0, cur.right && nxt.left ? 1 : cur.right ? (1 - prog) : prog);
-                if (nxt.right) {
-                  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 2 * W, H); ctx.clip();
-                  ctx.translate(M.x, M.y); ctx.rotate(angle);
-                  const castW = Math.min(55, foldDist * 0.35), cg = ctx.createLinearGradient(-castW, 0, 0, 0);
-                  cg.addColorStop(0, 'rgba(0,0,0,0)'); cg.addColorStop(1, 'rgba(0,0,0,' + (0.18 * ci).toFixed(3) + ')');
-                  ctx.fillStyle = cg; ctx.fillRect(-castW, -diag, castW, diag * 2); ctx.restore();
-                  ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle); ctx.scale(-1, 1); ctx.rotate(-angle); ctx.translate(-M.x, -M.y);
-                  ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
-                  ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle); ctx.beginPath(); ctx.rect(0, -diag, diag, diag * 2); ctx.clip(); ctx.restore();
-                  ctx.save(); ctx.translate(W, 0); ctx.scale(-1, 1); drawImgSafe(nxt.right, 0, 0, W, H); ctx.restore();
-                  ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle);
-                  const gw = Math.min(115, foldDist * 0.65), pg = ctx.createLinearGradient(0, 0, gw, 0);
-                  pg.addColorStop(0, 'rgba(0,0,0,' + (0.28 * ci).toFixed(3) + ')'); pg.addColorStop(0.18, 'rgba(255,255,255,' + (0.34 * ci).toFixed(3) + ')'); pg.addColorStop(0.45, 'rgba(0,0,0,' + (0.08 * ci).toFixed(3) + ')'); pg.addColorStop(1, 'rgba(0,0,0,0)');
-                  ctx.fillStyle = pg; ctx.fillRect(0, -diag, gw, diag * 2); ctx.restore(); ctx.restore();
-                }
+                if (nxt.left) { drawFlatPageShadow(bx, by, W, H); drawImgSafe(nxt.left, bx, by, W, H); }
+                if (cur.right) { drawFlatPageShadow(bx + W, by, W, H); drawImgSafe(cur.right, bx + W, by, W, H); }
+                drawSpineShadow(bx, by, (cur.right && nxt.left) ? 1 : (cur.right ? (1 - prog) : prog));
+                drawCurvedSheet(bx, by, cur.left, nxt.right, prog, -1);
               }
-              ctx.restore();
             }
-            function startAnim(fromP, toP, dur, finSp, useArc) {
-              mode = 'anim'; const t0 = performance.now(), arcSign = cornerY ? -1 : 1;
+            function animateProg(fromP, toP, dur, finSpread) {
+              mode = 'anim'; const t0 = performance.now();
               function step(now) {
                 const raw = Math.min(1, (now - t0) / dur);
-                const t = raw < 0.5 ? 4 * raw * raw * raw : 1 - Math.pow(-2 * raw + 2, 3) / 2;
-                const lift = useArc ? arcSign * Math.sin(t * Math.PI) * (1 - 0.55 * t) * H * 0.052 : 0;
-                curlP = { x: fromP.x + (toP.x - fromP.x) * t, y: fromP.y + (toP.y - fromP.y) * t + lift };
-                draw();
+                const e = raw < 0.5 ? 4 * raw * raw * raw : 1 - Math.pow(-2 * raw + 2, 3) / 2;
+                prog = fromP + (toP - fromP) * e; draw();
                 if (raw < 1) rafId = requestAnimationFrame(step);
-                else { if (finSp !== null) { spread = finSp; onChange && onChange(spread, N, imgs.length); } mode = 'idle'; dir = 0; curlP = null; draw(); }
+                else { if (finSpread !== null) { spread = finSpread; onChange && onChange(spread, N, imgs.length); } mode = 'idle'; dir = 0; prog = 0; draw(); }
               }
               if (rafId) cancelAnimationFrame(rafId); rafId = requestAnimationFrame(step);
             }
-            function flipNext() { if (mode === 'anim' || spread >= N) return; dir = 1; cornerY = 1; startAnim({ x: 2 * W - 2, y: H }, { x: 0, y: H }, 620, spread + 1, true); }
-            function flipPrev() { if (mode === 'anim' || spread <= 0) return; dir = -1; cornerY = 1; startAnim({ x: 2, y: H }, { x: 2 * W, y: H }, 620, spread - 1, true); }
-            function goToSpread(sp) { if (rafId) cancelAnimationFrame(rafId); spread = Math.max(0, Math.min(N, sp)); mode = 'idle'; dir = 0; curlP = null; draw(); onChange && onChange(spread, N, imgs.length); }
+            function flipNext() { if (mode === 'anim' || spread >= N) return; dir = 1; cornerBias = 1; animateProg(prog, 1, 700, spread + 1); }
+            function flipPrev() { if (mode === 'anim' || spread <= 0) return; dir = -1; cornerBias = 1; animateProg(prog, 1, 700, spread - 1); }
+            function goToSpread(sp) { if (rafId) cancelAnimationFrame(rafId); spread = Math.max(0, Math.min(N, sp)); mode = 'idle'; dir = 0; prog = 0; draw(); onChange && onChange(spread, N, imgs.length); }
             function toBookCoords(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * cw - (ox + spreadCenterOffset(spread)), y: (e.clientY - r.top) / r.height * ch - oy }; }
-            let downPos = null;
+            let downPt = null;
             canvas.addEventListener('pointerdown', e => {
-              if (mode === 'anim') return;
-              const pt = toBookCoords(e); if (pt.y < -20 || pt.y > H + 20) return; downPos = pt;
-              if (pt.x >= W && pt.x <= 2 * W + 30 && spread < N) { mode = 'drag'; dir = 1; cornerY = pt.y < H * 0.4 ? 0 : 1; curlP = { x: Math.min(2 * W - 4, pt.x), y: pt.y }; canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); draw(); }
-              else if (pt.x >= -30 && pt.x < W && spread > 0) { mode = 'drag'; dir = -1; cornerY = pt.y < H * 0.4 ? 0 : 1; curlP = { x: Math.max(4, pt.x), y: pt.y }; canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); draw(); }
+              if (mode === 'anim') return; const pt = toBookCoords(e); if (pt.y < -20 || pt.y > H + 20) return; downPt = pt;
+              if (pt.x >= W && pt.x <= 2 * W + 30 && spread < N) { mode = 'drag'; dir = 1; cornerBias = pt.y < H * 0.45 ? -1 : 1; prog = Math.max(0.02, Math.min(0.98, (2 * W - pt.x) / (2 * W))); canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); draw(); }
+              else if (pt.x >= -30 && pt.x < W && spread > 0) { mode = 'drag'; dir = -1; cornerBias = pt.y < H * 0.45 ? -1 : 1; prog = Math.max(0.02, Math.min(0.98, pt.x / (2 * W))); canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); draw(); }
             });
             window.addEventListener('pointermove', e => {
               if (mode === 'anim') return; const pt = toBookCoords(e);
-              if (mode === 'drag') { curlP = pt; draw(); return; }
-              const zone = Math.min(80, W * 0.22);
-              const nBR = spread < N && pt.x > 2 * W - zone && pt.x < 2 * W + 12 && pt.y > H - zone && pt.y < H + 12;
-              const nTR = spread < N && pt.x > 2 * W - zone && pt.x < 2 * W + 12 && pt.y > -12 && pt.y < zone;
-              const nBL = spread > 0 && pt.x > -12 && pt.x < zone && pt.y > H - zone && pt.y < H + 12;
-              const nTL = spread > 0 && pt.x > -12 && pt.x < zone && pt.y > -12 && pt.y < zone;
-              if (nBR || nTR) { mode = 'hover'; dir = 1; cornerY = nBR ? 1 : 0; curlP = { x: 2 * W - 42, y: nBR ? H - 20 : 20 }; draw(); }
-              else if (nBL || nTL) { mode = 'hover'; dir = -1; cornerY = nBL ? 1 : 0; curlP = { x: 42, y: nBL ? H - 20 : 20 }; draw(); }
-              else if (mode === 'hover') { mode = 'idle'; dir = 0; curlP = null; draw(); }
+              if (mode === 'drag') { const raw = dir > 0 ? (downPt.x - pt.x) / (1.55 * W) + 0.04 : (pt.x - downPt.x) / (1.55 * W) + 0.04; prog = Math.max(0.01, Math.min(0.99, raw)); draw(); return; }
+              const zone = Math.min(82, W * 0.22);
+              const nR = spread < N && pt.x > 2 * W - zone && pt.x < 2 * W + 14 && pt.y > -10 && pt.y < H + 10;
+              const nL = spread > 0 && pt.x > -14 && pt.x < zone && pt.y > -10 && pt.y < H + 10;
+              if (nR) { mode = 'hover'; dir = 1; cornerBias = pt.y < H * 0.45 ? -1 : 1; prog = 0.075; draw(); }
+              else if (nL) { mode = 'hover'; dir = -1; cornerBias = pt.y < H * 0.45 ? -1 : 1; prog = 0.075; draw(); }
+              else if (mode === 'hover') { mode = 'idle'; dir = 0; prog = 0; draw(); }
             });
             window.addEventListener('pointerup', e => {
-              if (mode !== 'drag') return; const pt = toBookCoords(e), mv = downPos ? Math.hypot(pt.x - downPos.x, pt.y - downPos.y) : 99, cY = cornerY ? H : 0;
-              if (mv < 10) { if (dir > 0) startAnim({ x: 2 * W - 2, y: cY }, { x: 0, y: cY }, 580, spread + 1, true); else startAnim({ x: 2, y: cY }, { x: 2 * W, y: cY }, 580, spread - 1, true); }
-              else if (dir > 0) { if (pt.x < W * 1.15) startAnim(curlP, { x: 0, y: cY }, 360, spread + 1, false); else startAnim(curlP, { x: 2 * W, y: cY }, 260, null, false); }
-              else { if (pt.x > W * 0.85) startAnim(curlP, { x: 2 * W, y: cY }, 360, spread - 1, false); else startAnim(curlP, { x: 0, y: cY }, 260, null, false); }
+              if (mode !== 'drag') return; const pt = toBookCoords(e), mv = downPt ? Math.hypot(pt.x - downPt.x, pt.y - downPt.y) : 99;
+              if (mv < 12) animateProg(prog, 1, 650, spread + dir);
+              else if (prog > 0.30) animateProg(prog, 1, Math.max(240, (1 - prog) * 560), spread + dir);
+              else animateProg(prog, 0, Math.max(180, prog * 420), null);
             });
             window.addEventListener('resize', resize);
             document.addEventListener('keydown', e => { if (e.key === 'ArrowRight') flipNext(); if (e.key === 'ArrowLeft') flipPrev(); });
@@ -304,7 +306,7 @@ jobs:
             }
             document.getElementById('tt').innerHTML = h;
           })();
-          const bk = createRealisticPaperBook(document.getElementById('cv'), IMAGES, __ASPECT__, (sp, mx, tot) => {
+          const bk = createSoftMeshBook(document.getElementById('cv'), IMAGES, __ASPECT__, (sp, mx, tot) => {
             const sl = document.getElementById('sl'); sl.max = mx; sl.value = sp;
             document.getElementById('pg').textContent = sp === 0 ? '1/' + tot : sp === mx ? tot + '/' + tot : (sp * 2) + '-' + Math.min(sp * 2 + 1, tot) + '/' + tot;
             document.querySelectorAll('#tt .ti').forEach(e => e.classList.remove('on'));
