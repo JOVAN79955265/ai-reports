@@ -25,6 +25,7 @@ jobs:
           FILE_ID: ${{ github.event.client_payload.file_id }}
           FILE_NAME: ${{ github.event.client_payload.file_name }}
           LOGO_ID: ${{ github.event.client_payload.logo_id }}
+          BGM_ID: ${{ github.event.client_payload.bgm_id }}
           USER_ID: ${{ github.event.client_payload.user_id }}
           LINE_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
         run: |
@@ -35,6 +36,7 @@ jobs:
           file_id = os.environ["FILE_ID"]
           file_name = os.environ["FILE_NAME"]
           logo_id = os.environ.get("LOGO_ID", "").strip()
+          bgm_id = os.environ.get("BGM_ID", "").strip()
 
           title = os.path.splitext(file_name)[0]
           slug = f"book_{int(time.time())}"
@@ -49,6 +51,17 @@ jobs:
                   with open(logo_path, "rb") as lf:
                       b64_logo = base64.b64encode(lf.read()).decode()
                   logo_tag = '<img class="corner-logo" src="data:image/png;base64,' + b64_logo + '" alt="Logo">'
+
+          bgm_tag = ""
+          bgm_btn = ""
+          if bgm_id:
+              bgm_path = "/tmp/bgm.mp3"
+              gdown.download(id=bgm_id, output=bgm_path, quiet=False)
+              if os.path.exists(bgm_path):
+                  with open(bgm_path, "rb") as bf:
+                      b64_bgm = base64.b64encode(bf.read()).decode()
+                  bgm_tag = '<audio id="bgm" src="data:audio/mpeg;base64,' + b64_bgm + '" loop></audio>'
+                  bgm_btn = '<button class="ib muted" id="mb" onclick="tb()" title="背景音樂">🔇</button>'
 
           doc = fitz.open(pdf_path)
           r0 = doc[0].rect
@@ -77,24 +90,30 @@ jobs:
           total = len(images_b64)
           num_sheets = (total + 1) // 2
 
-          TEMPLATE = r'''<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>__TITLE__</title><style>*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}html,body{width:100%;height:100%;overflow:hidden;background:#525252;color:#e4e4e7;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif;user-select:none}body{display:flex;flex-direction:column}.corner-logo{position:fixed;top:14px;left:18px;max-height:38px;max-width:200px;object-fit:contain;z-index:40;pointer-events:none}#stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}#cv{width:100%;height:100%;display:block;cursor:grab;transition:transform .25s ease}#cv:active{cursor:grabbing}.chev{position:absolute;top:50%;transform:translateY(-50%);background:transparent;color:rgba(255,255,255,.78);border:none;font-size:40px;font-weight:300;cursor:pointer;z-index:30;padding:12px}.chev:hover{color:#fff}#prev{left:6px}#next{right:6px}footer{height:44px;flex-shrink:0;display:flex;align-items:center;gap:14px;padding:0 18px;background:rgba(0,0,0,.12);font-size:12px;z-index:30}.ib{background:transparent;color:#e4e4e7;border:none;cursor:pointer;font-size:16px;padding:4px}#sl{flex:1;accent-color:#fff;height:3px;cursor:pointer}#pg{min-width:52px;font-variant-numeric:tabular-nums}</style></head><body>__LOGO_TAG__<div id="stage"><canvas id="cv"></canvas><button id="prev" class="chev" onclick="bk.flipPrev()">‹</button><button id="next" class="chev" onclick="bk.flipNext()">›</button></div><footer><button class="ib" onclick="tz()" title="放大">＋</button><span id="pg">1/__TOTAL__</span><input type="range" id="sl" min="0" max="__NUM_SHEETS__" value="0" oninput="bk.goToSpread(+this.value)"><button class="ib" onclick="document.documentElement.requestFullscreen?.()" title="全螢幕">⛶</button></footer><script>
-          function createSoftCurlBook(canvas, srcList, aspect, onChange) {
+          TEMPLATE = r'''<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>__TITLE__</title><style>*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}html,body{width:100%;height:100%;overflow:hidden;background:#525252;color:#e4e4e7;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif;user-select:none}body{display:flex;flex-direction:column}.corner-logo{position:fixed;top:14px;left:18px;max-height:38px;max-width:200px;object-fit:contain;z-index:40;pointer-events:none}#stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}#cv{width:100%;height:100%;display:block;cursor:grab;transition:transform .25s ease}#cv:active{cursor:grabbing}.chev{position:absolute;top:50%;transform:translateY(-50%);background:transparent;color:rgba(255,255,255,.78);border:none;font-size:40px;font-weight:300;cursor:pointer;z-index:30;padding:12px}.chev:hover{color:#fff}#prev{left:6px}#next{right:6px}#tb{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 18px 6px;z-index:25}#tb.hide{display:none}.tn{background:transparent;color:rgba(255,255,255,.65);border:none;font-size:20px;cursor:pointer;padding:4px 6px}#tt{display:flex;align-items:flex-end;gap:10px;overflow-x:auto;max-width:calc(100% - 60px);padding:4px 2px;scrollbar-width:none}#tt::-webkit-scrollbar{display:none}.ti{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;flex-shrink:0}.ts{display:flex;height:56px;border:2px solid transparent;box-shadow:0 3px 10px rgba(0,0,0,.38);background:#fff;transition:border-color .15s,transform .15s}.ti:hover .ts{transform:translateY(-2px)}.ti.on .ts{border-color:#ef4444}.ts img{height:100%;width:auto;display:block;object-fit:cover}.tm{font-size:10px;color:rgba(255,255,255,.72);font-variant-numeric:tabular-nums}.ti.on .tm{color:#fff;font-weight:600}footer{height:40px;flex-shrink:0;display:flex;align-items:center;gap:14px;padding:0 18px;background:rgba(0,0,0,.10);font-size:12px;z-index:30}.ib{background:transparent;color:#e4e4e7;border:none;cursor:pointer;font-size:16px;padding:4px;opacity:.85}.ib:hover{opacity:1;color:#fff}.ib.muted{opacity:.45}#sl{flex:1;accent-color:#fff;height:2px;cursor:pointer}#pg{min-width:44px;font-variant-numeric:tabular-nums}</style></head><body>__LOGO_TAG____BGM_TAG__<div id="stage"><canvas id="cv"></canvas><button id="prev" class="chev" onclick="bk.flipPrev()">‹</button><button id="next" class="chev" onclick="bk.flipNext()">›</button></div><div id="tb"><button class="tn" onclick="document.getElementById('tt').scrollBy({left:-220,behavior:'smooth'})">‹</button><div id="tt"></div><button class="tn" onclick="document.getElementById('tt').scrollBy({left:220,behavior:'smooth'})">›</button></div><footer><button class="ib" onclick="ttb()" title="縮圖">⊞</button><button class="ib" onclick="tz()" title="放大">＋</button>__BGM_BTN__<span id="pg">1/__TOTAL__</span><input type="range" id="sl" min="0" max="__NUM_SHEETS__" value="0" oninput="bk.goToSpread(+this.value)"><button class="ib" onclick="document.documentElement.requestFullscreen?.()" title="全螢幕">⛶</button></footer><script>
+          function createRealisticPaperBook(canvas, srcList, aspect, onChange) {
             const ctx = canvas.getContext('2d');
             const imgs = srcList.map(s => { const i = new Image(); i.src = s; return i; });
             const N = Math.ceil(imgs.length / 2);
             let spread = 0, W = 400, H = 533, ox = 0, oy = 0, cw = 800, ch = 600, dpr = 1;
             let mode = 'idle', dir = 0, cornerY = 1, curlP = null, rafId = null;
-            function clampPoint(px, py, d, cy) {
-              const cx = d > 0 ? 2 * W : 0, cY = cy ? H : 0;
+            function clampPaperPoint(px, py, d, cy) {
+              const cY = cy ? H : 0;
+              const clampedX = Math.max(1, Math.min(2 * W - 1, px));
+              const prog = d > 0 ? (2 * W - clampedX) / (2 * W) : clampedX / (2 * W);
+              const maxLift = H * (0.14 * Math.pow(1 - prog, 1.7) + 0.038 * Math.sin(prog * Math.PI));
+              const rawDy = py - cY;
+              const inwardDy = cy ? Math.min(0, Math.max(-maxLift, rawDy)) : Math.max(0, Math.min(maxLift, rawDy));
+              let x = clampedX, y = cY + inwardDy;
               const sNear = { x: W, y: cY }, sFar = { x: W, y: cy ? 0 : H };
               const rNear = W - 0.5, rFar = Math.hypot(W, H) - 0.5;
-              let x = px, y = py;
               for (let k = 0; k < 2; k++) {
                 let dx = x - sNear.x, dy = y - sNear.y, dist = Math.hypot(dx, dy);
                 if (dist > rNear) { x = sNear.x + dx / dist * rNear; y = sNear.y + dy / dist * rNear; }
                 dx = x - sFar.x; dy = y - sFar.y; dist = Math.hypot(dx, dy);
                 if (dist > rFar) { x = sFar.x + dx / dist * rFar; y = sFar.y + dy / dist * rFar; }
               }
+              const cx = d > 0 ? 2 * W : 0;
               if (Math.hypot(x - cx, y - cY) < 1) x = cx + (d > 0 ? -1 : 1);
               return { x, y };
             }
@@ -102,10 +121,10 @@ jobs:
             function getPagesForSpread(sp) { return { left: sp > 0 ? imgs[sp * 2 - 1] : null, right: sp < N ? imgs[sp * 2] : null }; }
             function resize() {
               const rect = canvas.parentElement.getBoundingClientRect();
-              cw = Math.max(300, rect.width); ch = Math.max(300, rect.height);
+              cw = Math.max(300, rect.width); ch = Math.max(260, rect.height);
               dpr = Math.min(window.devicePixelRatio || 1, 2);
               canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
-              const padX = cw < 700 ? 20 : 88, padY = 48;
+              const padX = cw < 700 ? 18 : 72, padY = 22;
               const availW = cw - padX * 2, availH = ch - padY * 2;
               H = availH; W = Math.round(H * aspect);
               if (W * 2 > availW) { W = Math.floor(availW / 2); H = Math.round(W / aspect); }
@@ -113,18 +132,18 @@ jobs:
               draw();
             }
             function drawBookShadow(bx, by, aL, aR) {
-              if (aL > 0.01) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,' + (0.42 * aL).toFixed(3) + ')'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 9; ctx.fillStyle = '#525252'; ctx.fillRect(bx + 2, by + 2, W - 4, H - 4); ctx.restore(); }
-              if (aR > 0.01) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,' + (0.42 * aR).toFixed(3) + ')'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 9; ctx.fillStyle = '#525252'; ctx.fillRect(bx + W + 2, by + 2, W - 4, H - 4); ctx.restore(); }
+              if (aL > 0.01) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,' + (0.40 * aL).toFixed(3) + ')'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; ctx.fillStyle = '#525252'; ctx.fillRect(bx + 2, by + 2, W - 4, H - 4); ctx.restore(); }
+              if (aR > 0.01) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,' + (0.40 * aR).toFixed(3) + ')'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; ctx.fillStyle = '#525252'; ctx.fillRect(bx + W + 2, by + 2, W - 4, H - 4); ctx.restore(); }
             }
             function drawSpineShadow(bx, by, a) {
               if (a <= 0.01) return;
-              const g = ctx.createLinearGradient(bx + W - 22, 0, bx + W + 22, 0);
+              const g = ctx.createLinearGradient(bx + W - 26, 0, bx + W + 26, 0);
               g.addColorStop(0, 'rgba(0,0,0,0)');
-              g.addColorStop(0.46, 'rgba(0,0,0,' + (0.15 * a).toFixed(3) + ')');
-              g.addColorStop(0.5, 'rgba(0,0,0,' + (0.22 * a).toFixed(3) + ')');
-              g.addColorStop(0.54, 'rgba(0,0,0,' + (0.13 * a).toFixed(3) + ')');
+              g.addColorStop(0.45, 'rgba(0,0,0,' + (0.16 * a).toFixed(3) + ')');
+              g.addColorStop(0.5, 'rgba(0,0,0,' + (0.26 * a).toFixed(3) + ')');
+              g.addColorStop(0.55, 'rgba(0,0,0,' + (0.14 * a).toFixed(3) + ')');
               g.addColorStop(1, 'rgba(0,0,0,0)');
-              ctx.fillStyle = g; ctx.fillRect(bx + W - 22, by, 44, H);
+              ctx.fillStyle = g; ctx.fillRect(bx + W - 26, by, 52, H);
             }
             function drawImgSafe(im, x, y, w, h) { if (im && im.complete && im.naturalWidth > 0) ctx.drawImage(im, x, y, w, h); }
             function draw() {
@@ -132,7 +151,8 @@ jobs:
               const cur = getPagesForSpread(spread);
               let shiftX = spreadCenterOffset(spread), prog = 0;
               if (curlP && dir !== 0) {
-                prog = dir > 0 ? Math.max(0, Math.min(1, (2 * W - curlP.x) / (2 * W))) : Math.max(0, Math.min(1, curlP.x / (2 * W)));
+                const Pt = clampPaperPoint(curlP.x, curlP.y, dir, cornerY);
+                prog = dir > 0 ? Math.max(0, Math.min(1, (2 * W - Pt.x) / (2 * W))) : Math.max(0, Math.min(1, Pt.x / (2 * W)));
                 const s0 = spreadCenterOffset(spread), s1 = spreadCenterOffset(spread + dir);
                 shiftX = s0 + (s1 - s0) * prog;
               }
@@ -146,7 +166,7 @@ jobs:
               }
               const nxt = getPagesForSpread(spread + dir);
               const C = { x: dir > 0 ? 2 * W : 0, y: cornerY ? H : 0 };
-              const P = clampPoint(curlP.x, curlP.y, dir, cornerY);
+              const P = clampPaperPoint(curlP.x, curlP.y, dir, cornerY);
               const M = { x: (C.x + P.x) / 2, y: (C.y + P.y) / 2 };
               const dx = C.x - P.x, dy = C.y - P.y, foldDist = Math.hypot(dx, dy);
               const nx = dx / foldDist, ny = dy / foldDist, angle = Math.atan2(ny, nx);
@@ -157,25 +177,34 @@ jobs:
                 if (cur.left) drawImgSafe(cur.left, 0, 0, W, H);
                 ctx.save(); ctx.beginPath(); ctx.rect(W, 0, W, H); ctx.clip();
                 ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle); ctx.beginPath(); ctx.rect(-diag, -diag, diag, diag * 2); ctx.clip(); ctx.restore();
-                drawImgSafe(cur.right, W, 0, W, H); ctx.restore();
+                drawImgSafe(cur.right, W, 0, W, H);
+                ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle);
+                const bw = Math.min(36, foldDist * 0.25), bg = ctx.createLinearGradient(-bw, 0, 0, 0);
+                bg.addColorStop(0, 'rgba(0,0,0,0)'); bg.addColorStop(1, 'rgba(0,0,0,' + (0.14 * ci).toFixed(3) + ')');
+                ctx.fillStyle = bg; ctx.fillRect(-bw, -diag, bw, diag * 2); ctx.restore(); ctx.restore();
                 if (nxt.right) {
                   ctx.save(); ctx.beginPath(); ctx.rect(W, 0, W, H); ctx.clip();
                   ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle); ctx.beginPath(); ctx.rect(0, -diag, diag, diag * 2); ctx.clip(); ctx.restore();
                   drawImgSafe(nxt.right, W, 0, W, H);
                   ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle);
-                  const sw = Math.min(72, foldDist * 0.45), sg = ctx.createLinearGradient(0, 0, sw, 0);
-                  sg.addColorStop(0, 'rgba(0,0,0,' + (0.32 * ci).toFixed(3) + ')'); sg.addColorStop(0.5, 'rgba(0,0,0,' + (0.11 * ci).toFixed(3) + ')'); sg.addColorStop(1, 'rgba(0,0,0,0)');
+                  const sw = Math.min(95, foldDist * 0.55), sg = ctx.createLinearGradient(0, 0, sw, 0);
+                  sg.addColorStop(0, 'rgba(0,0,0,' + (0.42 * ci).toFixed(3) + ')'); sg.addColorStop(0.35, 'rgba(0,0,0,' + (0.18 * ci).toFixed(3) + ')'); sg.addColorStop(1, 'rgba(0,0,0,0)');
                   ctx.fillStyle = sg; ctx.fillRect(0, -diag, sw, diag * 2); ctx.restore(); ctx.restore();
                 }
                 drawSpineShadow(0, 0, cur.left && nxt.right ? 1 : cur.left ? (1 - prog) : prog);
                 if (nxt.left) {
+                  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 2 * W, H); ctx.clip();
+                  ctx.translate(M.x, M.y); ctx.rotate(angle);
+                  const castW = Math.min(55, foldDist * 0.35), cg = ctx.createLinearGradient(-castW, 0, 0, 0);
+                  cg.addColorStop(0, 'rgba(0,0,0,0)'); cg.addColorStop(1, 'rgba(0,0,0,' + (0.18 * ci).toFixed(3) + ')');
+                  ctx.fillStyle = cg; ctx.fillRect(-castW, -diag, castW, diag * 2); ctx.restore();
                   ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle); ctx.scale(-1, 1); ctx.rotate(-angle); ctx.translate(-M.x, -M.y);
                   ctx.beginPath(); ctx.rect(W, 0, W, H); ctx.clip();
                   ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle); ctx.beginPath(); ctx.rect(0, -diag, diag, diag * 2); ctx.clip(); ctx.restore();
                   ctx.save(); ctx.translate(2 * W, 0); ctx.scale(-1, 1); drawImgSafe(nxt.left, 0, 0, W, H); ctx.restore();
                   ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle);
-                  const gw = Math.min(88, foldDist * 0.5), pg = ctx.createLinearGradient(0, 0, gw, 0);
-                  pg.addColorStop(0, 'rgba(0,0,0,' + (0.22 * ci).toFixed(3) + ')'); pg.addColorStop(0.22, 'rgba(255,255,255,' + (0.25 * ci).toFixed(3) + ')'); pg.addColorStop(0.55, 'rgba(0,0,0,' + (0.05 * ci).toFixed(3) + ')'); pg.addColorStop(1, 'rgba(0,0,0,0)');
+                  const gw = Math.min(115, foldDist * 0.65), pg = ctx.createLinearGradient(0, 0, gw, 0);
+                  pg.addColorStop(0, 'rgba(0,0,0,' + (0.28 * ci).toFixed(3) + ')'); pg.addColorStop(0.18, 'rgba(255,255,255,' + (0.34 * ci).toFixed(3) + ')'); pg.addColorStop(0.45, 'rgba(0,0,0,' + (0.08 * ci).toFixed(3) + ')'); pg.addColorStop(1, 'rgba(0,0,0,0)');
                   ctx.fillStyle = pg; ctx.fillRect(0, -diag, gw, diag * 2); ctx.restore(); ctx.restore();
                 }
               } else {
@@ -183,25 +212,34 @@ jobs:
                 if (cur.right) drawImgSafe(cur.right, W, 0, W, H);
                 ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
                 ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle); ctx.beginPath(); ctx.rect(-diag, -diag, diag, diag * 2); ctx.clip(); ctx.restore();
-                drawImgSafe(cur.left, 0, 0, W, H); ctx.restore();
+                drawImgSafe(cur.left, 0, 0, W, H);
+                ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle);
+                const bw = Math.min(36, foldDist * 0.25), bg = ctx.createLinearGradient(-bw, 0, 0, 0);
+                bg.addColorStop(0, 'rgba(0,0,0,0)'); bg.addColorStop(1, 'rgba(0,0,0,' + (0.14 * ci).toFixed(3) + ')');
+                ctx.fillStyle = bg; ctx.fillRect(-bw, -diag, bw, diag * 2); ctx.restore(); ctx.restore();
                 if (nxt.left) {
                   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
                   ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle); ctx.beginPath(); ctx.rect(0, -diag, diag, diag * 2); ctx.clip(); ctx.restore();
                   drawImgSafe(nxt.left, 0, 0, W, H);
                   ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle);
-                  const sw = Math.min(72, foldDist * 0.45), sg = ctx.createLinearGradient(0, 0, sw, 0);
-                  sg.addColorStop(0, 'rgba(0,0,0,' + (0.32 * ci).toFixed(3) + ')'); sg.addColorStop(0.5, 'rgba(0,0,0,' + (0.11 * ci).toFixed(3) + ')'); sg.addColorStop(1, 'rgba(0,0,0,0)');
+                  const sw = Math.min(95, foldDist * 0.55), sg = ctx.createLinearGradient(0, 0, sw, 0);
+                  sg.addColorStop(0, 'rgba(0,0,0,' + (0.42 * ci).toFixed(3) + ')'); sg.addColorStop(0.35, 'rgba(0,0,0,' + (0.18 * ci).toFixed(3) + ')'); sg.addColorStop(1, 'rgba(0,0,0,0)');
                   ctx.fillStyle = sg; ctx.fillRect(0, -diag, sw, diag * 2); ctx.restore(); ctx.restore();
                 }
                 drawSpineShadow(0, 0, cur.right && nxt.left ? 1 : cur.right ? (1 - prog) : prog);
                 if (nxt.right) {
+                  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 2 * W, H); ctx.clip();
+                  ctx.translate(M.x, M.y); ctx.rotate(angle);
+                  const castW = Math.min(55, foldDist * 0.35), cg = ctx.createLinearGradient(-castW, 0, 0, 0);
+                  cg.addColorStop(0, 'rgba(0,0,0,0)'); cg.addColorStop(1, 'rgba(0,0,0,' + (0.18 * ci).toFixed(3) + ')');
+                  ctx.fillStyle = cg; ctx.fillRect(-castW, -diag, castW, diag * 2); ctx.restore();
                   ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle); ctx.scale(-1, 1); ctx.rotate(-angle); ctx.translate(-M.x, -M.y);
                   ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
                   ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle); ctx.beginPath(); ctx.rect(0, -diag, diag, diag * 2); ctx.clip(); ctx.restore();
                   ctx.save(); ctx.translate(W, 0); ctx.scale(-1, 1); drawImgSafe(nxt.right, 0, 0, W, H); ctx.restore();
                   ctx.save(); ctx.translate(M.x, M.y); ctx.rotate(angle);
-                  const gw = Math.min(88, foldDist * 0.5), pg = ctx.createLinearGradient(0, 0, gw, 0);
-                  pg.addColorStop(0, 'rgba(0,0,0,' + (0.22 * ci).toFixed(3) + ')'); pg.addColorStop(0.22, 'rgba(255,255,255,' + (0.25 * ci).toFixed(3) + ')'); pg.addColorStop(0.55, 'rgba(0,0,0,' + (0.05 * ci).toFixed(3) + ')'); pg.addColorStop(1, 'rgba(0,0,0,0)');
+                  const gw = Math.min(115, foldDist * 0.65), pg = ctx.createLinearGradient(0, 0, gw, 0);
+                  pg.addColorStop(0, 'rgba(0,0,0,' + (0.28 * ci).toFixed(3) + ')'); pg.addColorStop(0.18, 'rgba(255,255,255,' + (0.34 * ci).toFixed(3) + ')'); pg.addColorStop(0.45, 'rgba(0,0,0,' + (0.08 * ci).toFixed(3) + ')'); pg.addColorStop(1, 'rgba(0,0,0,0)');
                   ctx.fillStyle = pg; ctx.fillRect(0, -diag, gw, diag * 2); ctx.restore(); ctx.restore();
                 }
               }
@@ -212,7 +250,8 @@ jobs:
               function step(now) {
                 const raw = Math.min(1, (now - t0) / dur);
                 const t = raw < 0.5 ? 4 * raw * raw * raw : 1 - Math.pow(-2 * raw + 2, 3) / 2;
-                curlP = { x: fromP.x + (toP.x - fromP.x) * t, y: fromP.y + (toP.y - fromP.y) * t + (useArc ? arcSign * Math.sin(t * Math.PI) * H * 0.16 : 0) };
+                const lift = useArc ? arcSign * Math.sin(t * Math.PI) * (1 - 0.55 * t) * H * 0.052 : 0;
+                curlP = { x: fromP.x + (toP.x - fromP.x) * t, y: fromP.y + (toP.y - fromP.y) * t + lift };
                 draw();
                 if (raw < 1) rafId = requestAnimationFrame(step);
                 else { if (finSp !== null) { spread = finSp; onChange && onChange(spread, N, imgs.length); } mode = 'idle'; dir = 0; curlP = null; draw(); }
@@ -238,36 +277,61 @@ jobs:
               const nTR = spread < N && pt.x > 2 * W - zone && pt.x < 2 * W + 12 && pt.y > -12 && pt.y < zone;
               const nBL = spread > 0 && pt.x > -12 && pt.x < zone && pt.y > H - zone && pt.y < H + 12;
               const nTL = spread > 0 && pt.x > -12 && pt.x < zone && pt.y > -12 && pt.y < zone;
-              if (nBR || nTR) { mode = 'hover'; dir = 1; cornerY = nBR ? 1 : 0; curlP = { x: 2 * W - 44, y: nBR ? H - 22 : 22 }; draw(); }
-              else if (nBL || nTL) { mode = 'hover'; dir = -1; cornerY = nBL ? 1 : 0; curlP = { x: 44, y: nBL ? H - 22 : 22 }; draw(); }
+              if (nBR || nTR) { mode = 'hover'; dir = 1; cornerY = nBR ? 1 : 0; curlP = { x: 2 * W - 42, y: nBR ? H - 20 : 20 }; draw(); }
+              else if (nBL || nTL) { mode = 'hover'; dir = -1; cornerY = nBL ? 1 : 0; curlP = { x: 42, y: nBL ? H - 20 : 20 }; draw(); }
               else if (mode === 'hover') { mode = 'idle'; dir = 0; curlP = null; draw(); }
             });
             window.addEventListener('pointerup', e => {
               if (mode !== 'drag') return; const pt = toBookCoords(e), mv = downPos ? Math.hypot(pt.x - downPos.x, pt.y - downPos.y) : 99, cY = cornerY ? H : 0;
               if (mv < 10) { if (dir > 0) startAnim({ x: 2 * W - 2, y: cY }, { x: 0, y: cY }, 580, spread + 1, true); else startAnim({ x: 2, y: cY }, { x: 2 * W, y: cY }, 580, spread - 1, true); }
-              else if (dir > 0) { if (pt.x < W * 1.15) startAnim(curlP, { x: 0, y: cY }, 380, spread + 1, false); else startAnim(curlP, { x: 2 * W, y: cY }, 280, null, false); }
-              else { if (pt.x > W * 0.85) startAnim(curlP, { x: 2 * W, y: cY }, 380, spread - 1, false); else startAnim(curlP, { x: 0, y: cY }, 280, null, false); }
+              else if (dir > 0) { if (pt.x < W * 1.15) startAnim(curlP, { x: 0, y: cY }, 360, spread + 1, false); else startAnim(curlP, { x: 2 * W, y: cY }, 260, null, false); }
+              else { if (pt.x > W * 0.85) startAnim(curlP, { x: 2 * W, y: cY }, 360, spread - 1, false); else startAnim(curlP, { x: 0, y: cY }, 260, null, false); }
             });
             window.addEventListener('resize', resize);
             document.addEventListener('keydown', e => { if (e.key === 'ArrowRight') flipNext(); if (e.key === 'ArrowLeft') flipPrev(); });
             Promise.all(imgs.map(i => new Promise(r => { if (i.complete) r(); else i.onload = i.onerror = r; }))).then(() => { resize(); onChange && onChange(spread, N, imgs.length); });
-            return { flipNext, flipPrev, goToSpread };
+            return { flipNext, flipPrev, goToSpread, resize };
           }
           const IMAGES = __IMAGES__;
-          let z = false;
-          const bk = createSoftCurlBook(document.getElementById('cv'), IMAGES, __ASPECT__, (sp, mx, tot) => {
+          const NN = Math.ceil(IMAGES.length / 2);
+          let z = false, mp = false;
+          (function () {
+            let h = '';
+            for (let sp = 0; sp <= NN; sp++) {
+              const l = sp > 0 ? IMAGES[sp * 2 - 1] : null, r = sp < NN ? IMAGES[sp * 2] : null;
+              const lb = sp === 0 ? '1' : sp === NN ? '' + IMAGES.length : (sp * 2) + '-' + (sp * 2 + 1);
+              h += '<div class="ti' + (sp === 0 ? ' on' : '') + '" id="th' + sp + '" onclick="bk.goToSpread(' + sp + ')"><div class="ts">' + (l ? '<img src="' + l + '">' : '') + (r ? '<img src="' + r + '">' : '') + '</div><span class="tm">' + lb + '</span></div>';
+            }
+            document.getElementById('tt').innerHTML = h;
+          })();
+          const bk = createRealisticPaperBook(document.getElementById('cv'), IMAGES, __ASPECT__, (sp, mx, tot) => {
             const sl = document.getElementById('sl'); sl.max = mx; sl.value = sp;
             document.getElementById('pg').textContent = sp === 0 ? '1/' + tot : sp === mx ? tot + '/' + tot : (sp * 2) + '-' + Math.min(sp * 2 + 1, tot) + '/' + tot;
+            document.querySelectorAll('#tt .ti').forEach(e => e.classList.remove('on'));
+            const a = document.getElementById('th' + sp);
+            if (a) { a.classList.add('on'); a.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); }
             try { history.replaceState(null, '', '#p=' + (sp === 0 ? 1 : sp === mx ? tot : sp * 2)); } catch (x) {}
           });
           const hm = location.hash.match(/p=([0-9]+)/);
           if (hm) bk.goToSpread(Math.floor(parseInt(hm[1], 10) / 2));
           function tz() { z = !z; document.getElementById('cv').style.transform = z ? 'scale(1.4)' : 'scale(1)'; }
+          function ttb() { document.getElementById('tb').classList.toggle('hide'); setTimeout(() => bk.resize(), 30); }
+          function tb() {
+            const a = document.getElementById('bgm'), b = document.getElementById('mb');
+            if (!a) return;
+            if (mp) { a.pause(); mp = false; b.textContent = '🔇'; b.classList.add('muted'); }
+            else { a.play().then(() => { mp = true; b.textContent = '🔊'; b.classList.remove('muted'); }).catch(() => {}); }
+          }
+          if (document.getElementById('bgm')) {
+            document.addEventListener('pointerdown', function once() { if (!mp) tb(); document.removeEventListener('pointerdown', once); }, { once: true });
+          }
           </script></body></html>'''
 
           html = (TEMPLATE
               .replace("__TITLE__", title)
               .replace("__LOGO_TAG__", logo_tag)
+              .replace("__BGM_TAG__", bgm_tag)
+              .replace("__BGM_BTN__", bgm_btn)
               .replace("__TOTAL__", str(total))
               .replace("__NUM_SHEETS__", str(num_sheets))
               .replace("__IMAGES__", json.dumps(images_b64))
