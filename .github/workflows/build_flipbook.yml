@@ -1,25 +1,92 @@
-name: Auto Build 3D Flipbook from LINE PDF
+Skip to main content
+Conversation Log
+doPost(e) 在哪裡？
 
+在 Apps Script 畫面裡按 Cmd+F（Mac）或 Ctrl+F（Windows），搜尋 function doPost 按 Enter 就會直接跳過去！（大概在第 1290～1320 行左右，也就是剛剛改 電子書 的第 1350 行再往上滑一點點）。
+
+跳過去後往下看約 20 行，就能直接看到 if (event.type !== 'message' 和 if (msgType === 'audio') 囉！
+
+找到了！就改這兩個精準位置：
+
+改第 1306 行，整行換成：
+javascript
+    if (event.type !== 'message' || (msgType !== 'text' && msgType !== 'audio' && msgType !== 'file')) {
+在第 1317 行和第 1318 行之間（if (msgType === 'audio') { 的正上方），貼上這段：
+javascript
+    if (msgType === 'file') {
+      const fileName = (event.message.fileName || '未命名檔案.pdf').trim();
+      if (!fileName.toLowerCase().endsWith('.pdf')) return ContentService.createTextOutput('OK');
+      const cfg = getConfig();
+      const res = UrlFetchApp.fetch(`https://api-data.line.me/v2/bot/message/${event.message.id}/content`, {
+        headers: { 'Authorization': 'Bearer ' + cfg.LINE_CHANNEL_ACCESS_TOKEN },
+        muteHttpExceptions: true
+      });
+      if (res.getResponseCode() === 200) {
+        const folder = getOutputFolder();
+        const saved = folder.createFile(res.getBlob().setName(fileName));
+        saved.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+        replyLine(replyToken, [{
+          type: 'text',
+          text: `✅ 已收到《${fileName}》並自動存進 AI自動產出區！\n\n📖 點這裡開啟 3D 翻頁電子書生成器（把 PDF 拖進去 5 秒完成）：\nhttps://jovan79955265.github.io/ai-reports/flipbook.html\n\n📄 雲端備份連結：\n${saved.getUrl()}`
+        }]);
+      }
+      return ContentService.createTextOutput('OK');
+    }
+
+貼好按 Cmd+S / Ctrl+S 存檔 → 右上角 「部署」→「管理部署作業」→ ✏️ 編輯 → 建立新版本 → 部署，直接丟一個 PDF 到 LINE 測試看看就大功告成囉！
+
+沒有直接給我完成檔
+
+太棒了，小密蘇已經成功自動接住你的 20.8MB PDF 並備份進雲端了！
+
+目前點開訊息裡的 flipbook.html，把 1008築億說明書pdf.pdf 拖進去，大約 5 秒就會幫你產出並下載完成檔。
+
+為什麼剛剛沒有「直接回傳電子書完成檔」？
+
+因為 Google Apps Script 本身沒有 PDF 轉圖片的引擎，沒辦法直接把 20.8MB 的 PDF 拆成一頁頁圖片打包成電子書。
+
+如果你想要「丟 PDF 給 LINE ➔ 100% 全自動回傳電子書完成網址」：
+
+可以用你原本就有的 GitHub 搭配免費的 GitHub Actions 來串接：
+
+text
+LINE 丟 PDF ➔ 小密蘇存進雲端並觸發 GitHub Actions
+             ➔ GitHub Actions 免費跑 Python 把 PDF 轉成 3D 電子書
+             ➔ 自動發布到 GitHub Pages 並推播「完成網址」回你的 LINE！
+
+你想先用現在的「點 flipbook.html 拖拉 5 秒完成」，還是要我幫你把 GitHub Actions 全自動轉檔 也接起來呢？
+
+好改成全自動轉檔
+
+太棒了！這套 GitHub Actions 全自動轉檔 完全免費、免架伺服器，只要設定這 3 個步驟，以後你在 LINE 丟任何 PDF（就算 20MB 以上），小密蘇就會在背景自動轉好並把完成的 3D 電子書網址直接推播回你的 LINE！
+
+步驟 1：在 GitHub 設定 LINE Token（做一次就好）
+打開：https://github.com/JOVAN79955265/ai-reports/settings/secrets/actions
+點 「New repository secret」：
+Name：LINE_CHANNEL_ACCESS_TOKEN
+Secret：貼上你的 LINE Channel Access Token → 按 Add secret。
+步驟 2：在 GitHub 新增自動轉檔腳本
+打開你的 Repo：https://github.com/JOVAN79955265/ai-reports
+點右上角 「Add file」→「Create new file」。
+檔名欄位輸入：.github/workflows/build_flipbook.yml
+貼上以下完整內容，按右上角 「Commit changes」：
+yaml
+name: Auto Build 3D Flipbook from LINE PDF
 on:
   repository_dispatch:
     types: [build_flipbook]
-
 permissions:
   contents: write
-
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-
       - name: Install dependencies
         run: pip install -q pymupdf pillow gdown requests
-
       - name: Download PDF & Build 3D Flipbook
         env:
           FILE_ID: ${{ github.event.client_payload.file_id }}
@@ -30,24 +97,20 @@ jobs:
           python3 - << 'EOF'
           import os, io, re, json, base64, time, gdown, fitz, requests
           from PIL import Image
-
           file_id = os.environ["FILE_ID"]
           file_name = os.environ["FILE_NAME"]
           user_id = os.environ["USER_ID"]
           line_token = os.environ["LINE_TOKEN"]
-
           title = os.path.splitext(file_name)[0]
           slug = f"book_{int(time.time())}"
           pdf_path = "/tmp/input.pdf"
           gdown.download(id=file_id, output=pdf_path, quiet=False)
-
           doc = fitz.open(pdf_path)
           # 依第一頁比例自動決定直式或橫式
           first_rect = doc[0].rect
           is_landscape = first_rect.width > first_rect.height
           cw, ch = (1200, 900) if is_landscape else (900, 1200)
           js_ratio = "4 / 3" if is_landscape else "3 / 4"
-
           images_b64 = []
           for page in doc:
               pix = page.get_pixmap(dpi=130)
@@ -58,16 +121,13 @@ jobs:
               buf = io.BytesIO()
               bg.save(buf, format="JPEG", quality=76, optimize=True)
               images_b64.append("data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode())
-
           # 確保最後封底能單頁闔上
           if len(images_b64) >= 3 and len(images_b64) % 2 == 1:
               buf = io.BytesIO()
               Image.new("RGB", (cw, ch), (250, 250, 248)).save(buf, format="JPEG", quality=75)
               images_b64.insert(-1, "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode())
-
           total = len(images_b64)
           html = f'''<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>{title}</title><script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.min.js"></script><style>*{{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}}html,body{{width:100%;height:100%;overflow:hidden;background:radial-gradient(circle at center,#2d3138 0%,#16181c 100%);color:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif}}body{{display:flex;flex-direction:column}}header{{height:46px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:rgba(18,20,24,.72);backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.07);z-index:20}}header h1{{font-size:14px;font-weight:600}}#stage{{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}}#bookWrap{{transition:transform .28s ease;will-change:transform}}#book{{box-shadow:0 22px 60px rgba(0,0,0,.65)}}.side-btn{{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:64px;border-radius:10px;background:rgba(0,0,0,.35);color:#fff;border:1px solid rgba(255,255,255,.12);font-size:22px;cursor:pointer;z-index:15}}#prevSide{{left:12px}}#nextSide{{right:12px}}footer{{height:54px;flex-shrink:0;display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(18,20,24,.85);border-top:1px solid rgba(255,255,255,.07);z-index:20}}.tb-btn{{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.12);height:34px;padding:0 11px;border-radius:8px;cursor:pointer;font-size:13px}}#pageBadge{{font-size:13px;color:#d4d4d8;padding:0 10px}}</style></head><body><header><h1>📖 {title}</h1><div style="display:flex;gap:8px"><button class="tb-btn" id="zBtn" onclick="tz()">🔍 放大</button><button class="tb-btn" onclick="document.documentElement.requestFullscreen?.()">⛶</button></div></header><div id="stage"><button id="prevSide" class="side-btn" onclick="pf.flipPrev()">‹</button><div id="bookWrap"><div id="book"></div></div><button id="nextSide" class="side-btn" onclick="pf.flipNext()">›</button></div><footer><button class="tb-btn" onclick="pf.flip(0)">|◀ 首頁</button><button class="tb-btn" onclick="pf.flipPrev()">◀ 上一頁</button><span id="pageBadge">1 / {total}</span><button class="tb-btn" onclick="pf.flipNext()">下一頁 ▶</button><button class="tb-btn" onclick="pf.flip({total - 1})">尾頁 ▶|</button></footer><script>const IMAGES={json.dumps(images_b64)};let pf,z=false;Promise.all(IMAGES.map(s=>new Promise(r=>{{const i=new Image();i.onload=i.onerror=()=>r();i.src=s;}}))).then(()=>{{const m=window.innerWidth<768,aw=window.innerWidth-(m?24:120),ah=window.innerHeight-128,rt={js_ratio};let ph=ah,pw=Math.round(ph*rt);if(!m&&pw*2>aw){{pw=Math.floor(aw/2);ph=Math.round(pw/rt)}}else if(m&&pw>aw){{pw=aw;ph=Math.round(pw/rt)}}pf=new St.PageFlip(document.getElementById('book'),{{width:pw,height:ph,size:'fixed',showCover:true,usePortrait:m,flippingTime:650,maxShadowOpacity:.45,drawShadow:true,useMouseEvents:true,swipeDistance:25,showPageCorners:true,mobileScrollSupport:false}});pf.loadFromImages(IMAGES);pf.on('flip',e=>{{document.getElementById('pageBadge').textContent=(e.data+1)+' / '+IMAGES.length;try{{history.replaceState(null,'','#p='+(e.data+1))}}catch(x){{}}}});const h=location.hash.match(/p=([0-9]+)/);if(h){{const t=Math.max(0,Math.min(IMAGES.length-1,parseInt(h[1],10)-1));setTimeout(()=>pf.turnToPage(t),80)}}}});function tz(){{z=!z;document.getElementById('bookWrap').style.transform=z?'scale(1.45)':'scale(1)';document.getElementById('zBtn').textContent=z?'🔍 還原':'🔍 放大'}}document.addEventListener('keydown',e=>{{if(e.key==='ArrowRight')pf?.flipNext();if(e.key==='ArrowLeft')pf?.flipPrev()}});</script></body></html>'''
-
           os.makedirs("books", exist_ok=True)
           out_path = f"books/{slug}.html"
           with open(out_path, "w", encoding="utf-8") as f:
@@ -75,7 +135,6 @@ jobs:
           with open("/tmp/book_url.txt", "w") as f:
               f.write(f"https://jovan79955265.github.io/ai-reports/{out_path}")
           EOF
-
       - name: Commit & Push to GitHub Pages
         run: |
           git config user.name "Flipbook Bot"
@@ -83,7 +142,6 @@ jobs:
           git add books/
           git commit -m "Auto publish 3D flipbook"
           git push
-
       - name: Notify LINE with Finished URL
         env:
           FILE_NAME: ${{ github.event.client_payload.file_name }}
@@ -95,3 +153,61 @@ jobs:
             -H "Content-Type: application/json" \
             -H "Authorization: Bearer $LINE_TOKEN" \
             -d "{\"to\":\"$USER_ID\",\"messages\":[{\"type\":\"text\",\"text\":\"🎉 《$FILE_NAME》3D 翻頁電子書已經製作完成囉！\\n\\n📖 點這裡直接翻頁預覽（手機／電腦皆可直接開、可轉發客戶）：\\n$BOOK_URL\"}]}"
+步驟 3：更新小密蘇的 if (msgType === 'file') 區塊
+
+把剛剛貼在 Apps Script 裡的 if (msgType === 'file') { ... } 整段換成下面這段，存檔並 「建立新版本」部署：
+
+javascript
+    if (msgType === 'file') {
+      const fileName = (event.message.fileName || '未命名檔案.pdf').trim();
+      if (!fileName.toLowerCase().endsWith('.pdf')) return ContentService.createTextOutput('OK');
+      const cfg = getConfig();
+      const res = UrlFetchApp.fetch(`https://api-data.line.me/v2/bot/message/${event.message.id}/content`, {
+        headers: { 'Authorization': 'Bearer ' + cfg.LINE_CHANNEL_ACCESS_TOKEN },
+        muteHttpExceptions: true
+      });
+      if (res.getResponseCode() === 200) {
+        const folder = getOutputFolder();
+        const saved = folder.createFile(res.getBlob().setName(fileName));
+        saved.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+        // 觸發 GitHub Actions 背景全自動轉檔
+        UrlFetchApp.fetch(`https://api.github.com/repos/${cfg.GITHUB_USER}/${cfg.GITHUB_REPO}/dispatches`, {
+          method: 'post',
+          headers: {
+            'Authorization': `Bearer ${cfg.GITHUB_TOKEN}`,
+            'Accept': 'application/vnd.github.v3+json'
+          },
+          contentType: 'application/json',
+          payload: JSON.stringify({
+            event_type: 'build_flipbook',
+            client_payload: {
+              file_id: saved.getId(),
+              file_name: fileName,
+              user_id: senderTargetId
+            }
+          }),
+          muteHttpExceptions: true
+        });
+        replyLine(replyToken, [{
+          type: 'text',
+          text: `⏳ 已收到《${fileName}》，正在背景全自動轉成 3D 翻頁電子書（約 1～2 分鐘），做好會直接推播成品網址給你喔！`
+        }]);
+      }
+      return ContentService.createTextOutput('OK');
+    }
+
+這 3 步設定完後，直接再把 PDF 丟一次給小密蘇，等 1 分鐘就會自動收到完成的 3D 翻頁電子書網址囉！
+
+LINE_CHANNEL_ACCESS_TOKEN ？
+
+就是你 Apps Script 最上面 getConfig() 第 8 行 LINE_CHANNEL_ACCESS_TOKEN: 後面引號裡的那串長長的英數字（/A6kZNH1z... 開頭那整串，不含單引號）！直接從 Apps Script 複製過去貼上就好。
+
+對！就是第 9 行單引號 '...' 裡面那一整串（從 / 開頭一直到 = 結尾，不要複製到前後的單引號），貼進 GitHub Secret 就對了！
+
+點錯 + 啦！你要點的是綠色 <> Code 按鈕正左邊那個小 + 號（或直接點下面這個直達連結最快）：
+
+👉 https://github.com/JOVAN79955265/ai-reports/new/main
+
+點開後在檔名欄位輸入 .github/workflows/build_flipbook.yml，貼上剛剛的 YAML 內容，按右上角綠色 Commit changes 就完成了！
+
+Antigravity
