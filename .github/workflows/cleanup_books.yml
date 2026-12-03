@@ -1,0 +1,66 @@
+name: Auto Cleanup Expired 3D Flipbooks (3 Days)
+
+on:
+  schedule:
+    - cron: '0 19 * * *' # 每天台灣時間凌晨 03:00 自動執行
+  workflow_dispatch:     # 也可手動點「Run workflow」立即清理
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Remove flipbooks older than 3 days
+        run: |
+          python3 - << 'EOF'
+          import os, re, time, subprocess
+
+          books_dir = "books"
+          if not os.path.isdir(books_dir):
+              print("No books/ directory found, nothing to clean.")
+              raise SystemExit(0)
+
+          cutoff = time.time() - 3 * 24 * 60 * 60
+          removed = []
+
+          for name in sorted(os.listdir(books_dir)):
+              if not name.endswith(".html"):
+                  continue
+              path = os.path.join(books_dir, name)
+              if not os.path.isfile(path):
+                  continue
+
+              m = re.match(r"^book_(\d+)\.html$", name)
+              if m:
+                  ts = int(m.group(1))
+              else:
+                  out = subprocess.check_output(
+                      ["git", "log", "-1", "--format=%ct", "--", path],
+                      text=True
+                  ).strip()
+                  ts = int(out) if out.isdigit() else int(time.time())
+
+              if ts < cutoff:
+                  os.remove(path)
+                  removed.append(name)
+
+          print(f"Removed {len(removed)} expired flipbook(s): {removed}")
+          EOF
+
+      - name: Commit & Push Cleanup
+        run: |
+          if [ -n "$(git status --porcelain books/)" ]; then
+            git config user.name "Flipbook Bot"
+            git config user.email "bot@users.noreply.github.com"
+            git add -A books/
+            git commit -m "Auto cleanup flipbooks older than 3 days"
+            git push
+          else
+            echo "No expired flipbooks to remove."
+          fi
