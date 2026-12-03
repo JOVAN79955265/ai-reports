@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>合連富國段．品牌與行銷策略｜動態互動簡報</title>
+<style>
+  :root {
+    --bg: #FCF9F4; --dark: #2F251F; --primary: #563D2E; --accent: #C2704A;
+    --card: #FFFFFF; --card-warm: #F5EFE7; --border: #E5D9CC; --text: #3E322A; --muted: #847265;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.65; overflow-x: hidden;
+  }
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; height: 52px; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 4vw;
+    background: rgba(47,37,31,0.9); backdrop-filter: blur(12px); color: #FCF9F4;
+  }
+  .brand { font-weight: 700; font-size: clamp(12px, 1.3vw, 15px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45vw; }
+  .nav-links { display: flex; gap: 6px; overflow-x: auto; }
+  .nav-links a { color: #D8C9BC; text-decoration: none; font-size: 12px; padding: 5px 10px; border-radius: 999px; white-space: nowrap; transition: 0.2s; }
+  .nav-links a:hover, .nav-links a.active { background: var(--accent); color: #fff; }
+  .fs-btn { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.22); padding: 5px 11px; border-radius: 8px; cursor: pointer; font-size: 12px; }
+
+  /* 依畫面大小比例自動拉伸調整（Responsive Fluid Deck Mode） */
+  body.deck-mode { overflow: hidden; height: 100dvh; }
+  body.deck-mode .slide-unit {
+    position: fixed; inset: 0; top: 52px; bottom: 56px;
+    overflow-y: auto; padding: clamp(20px, 4vh, 52px) clamp(18px, 6vw, 84px);
+    opacity: 0; pointer-events: none; transform: translateX(32px) scale(0.985);
+    transition: opacity 0.45s cubic-bezier(.22,1,.36,1), transform 0.45s cubic-bezier(.22,1,.36,1);
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  body.deck-mode .slide-unit > * { width: 100%; max-width: min(1240px, 92vw); margin-left: auto; margin-right: auto; }
+  body.deck-mode .slide-unit.hero > .hero-bg, body.deck-mode .slide-unit.hero > .hero-overlay { max-width: none; }
+  body.deck-mode .slide-unit.active-slide { opacity: 1; pointer-events: auto; transform: translateX(0) scale(1); z-index: 10; }
+  body.deck-mode .slide-unit.prev-slide { opacity: 0; transform: translateX(-32px) scale(0.985); }
+
+  .hero { position: relative; min-height: 86vh; background: var(--dark); color: #FCF9F4; overflow: hidden; }
+  .hero-bg { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0.34; animation: kenBurns 18s ease-in-out infinite alternate; }
+  @keyframes kenBurns { from { transform: scale(1); } to { transform: scale(1.09); } }
+  .hero-overlay { position: absolute; inset: 0; background: linear-gradient(100deg, rgba(47,37,31,0.94), rgba(47,37,31,0.55)); }
+  .hero-inner { position: relative; z-index: 2; }
+  .hero-line { width: 84px; height: 3px; background: var(--accent); margin-bottom: 18px; }
+  .eyebrow { font-size: clamp(11px, 1.1vw, 13px); letter-spacing: 0.14em; color: var(--accent); font-weight: 700; margin-bottom: 10px; }
+  .hero h1 { font-size: clamp(28px, 4.8vw, 56px); line-height: 1.2; margin-bottom: 16px; }
+  .hero p { font-size: clamp(15px, 1.8vw, 20px); color: #DFD2C5; max-width: 680px; margin-bottom: 28px; }
+  .scroll-cue { background: var(--accent); color: #fff; border: none; padding: 12px 24px; border-radius: 999px; font-size: 14px; font-weight: 700; cursor: pointer; }
+
+  .stage { padding: 72px 5vw; }
+  .sec-head { margin-bottom: clamp(20px, 3vh, 36px); }
+  .sec-head h2 { font-size: clamp(22px, 3.2vw, 38px); color: var(--primary); margin-bottom: 8px; line-height: 1.25; }
+  .sec-head p { font-size: clamp(14px, 1.4vw, 17px); color: var(--muted); }
+
+  .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: clamp(16px, 2.5vw, 32px); align-items: center; }
+  .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: clamp(14px, 2vw, 24px); }
+  .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: clamp(14px, 2vw, 22px); }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: clamp(18px, 2.4vw, 28px); box-shadow: 0 10px 26px rgba(62,50,42,0.05); transition: all 0.35s ease; }
+  .card-warm { background: var(--card-warm); }
+  .hover-lift:hover { transform: translateY(-5px); border-color: var(--accent); }
+  .num-tag { font-size: clamp(20px, 2.2vw, 28px); font-weight: 800; color: var(--accent); margin-bottom: 6px; }
+  .col-h { font-size: clamp(16px, 1.8vw, 21px); color: var(--primary); margin-bottom: 10px; }
+  .col-h.accent { color: var(--accent); }
+  .card-p { font-size: clamp(13.5px, 1.25vw, 15.5px); color: var(--text); }
+  .blist { padding-left: 18px; display: grid; gap: clamp(8px, 1.2vh, 14px); font-size: clamp(14px, 1.35vw, 16.5px); }
+
+  .map-box { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 10px; overflow: hidden; }
+  .map-box img { width: 100%; height: auto; max-height: 54vh; object-fit: contain; display: block; border-radius: 8px; transition: transform 0.5s ease; }
+  .map-box:hover img { transform: scale(1.03); }
+
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .tab-btn { padding: 8px 16px; border-radius: 999px; border: 1px solid var(--border); background: #fff; color: var(--text); font-size: 13px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+  .tab-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .dim-col { opacity: 0.3; transform: scale(0.97); }
+
+  .metric-card { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 22px 16px; text-align: center; }
+  .ring-wrap { position: relative; width: clamp(104px, 11vw, 132px); height: clamp(104px, 11vw, 132px); margin: 0 auto 12px; }
+  .ring-wrap svg { transform: rotate(-90deg); width: 100%; height: 100%; }
+  .ring-bg { fill: none; stroke: #EFE6DC; stroke-width: 10; }
+  .ring-fg { fill: none; stroke: var(--accent); stroke-width: 10; stroke-linecap: round; stroke-dasharray: 352; stroke-dashoffset: 352; transition: stroke-dashoffset 1.3s cubic-bezier(.22,1,.36,1); }
+  .ring-val { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: clamp(18px, 2vw, 26px); font-weight: 800; color: var(--primary); }
+
+  .closing { background: var(--dark); color: #FCF9F4; text-align: center; min-height: 75vh; }
+  .closing h2 { font-size: clamp(26px, 4vw, 44px); margin-bottom: 14px; }
+  .closing p { color: #D8C9BC; font-size: clamp(14px, 1.6vw, 18px); margin-bottom: 28px; }
+  .closing-tags { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+  .closing-tag { padding: 10px 22px; border: 1px solid var(--accent); border-radius: 10px; background: rgba(194,112,74,0.16); font-weight: 700; }
+
+  .deck-bar {
+    position: fixed; left: 0; right: 0; bottom: 0; height: 56px; z-index: 120;
+    background: rgba(47,37,31,0.95); backdrop-filter: blur(12px);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 4vw; color: #FCF9F4; gap: 10px;
+  }
+  .deck-bar-mid { display: flex; align-items: center; gap: 10px; }
+  .deck-btn { background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 6px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+  .deck-btn.primary, .deck-btn:hover { background: var(--accent); border-color: var(--accent); }
+  .deck-page { font-size: 13px; font-weight: 700; color: #E8C5B0; min-width: 56px; text-align: center; }
+  .deck-hint { font-size: 11px; color: #B8A89B; }
+  @media (max-width: 720px) { .deck-hint, .nav-links { display: none; } }
+</style>
+</head>
+<body>
+<nav>
+  <div class="brand">合連富國段．品牌與行銷策略</div>
+  <div class="nav-links"><a href="#s1" onclick="event.preventDefault();goSlide(1);">簡報架構與核心主</a><a href="#s2" onclick="event.preventDefault();goSlide(2);">品牌核心｜珍珠哲</a><a href="#s3" onclick="event.preventDefault();goSlide(3);">地段優勢｜生活與</a><a href="#s4" onclick="event.preventDefault();goSlide(4);">全方位機能｜繁華</a><a href="#s5" onclick="event.preventDefault();goSlide(5);">建築美學｜大師手</a></div>
+  <button class="fs-btn" onclick="toggleFS()">⛶ 全螢幕</button>
+</nav>
+
+
+      <header class="hero slide-unit" id="s0" data-idx="0">
+        <div class="hero-bg" style=""></div>
+        <div class="hero-overlay"></div>
+        <div class="hero-inner">
+          <div class="hero-line"></div>
+          <div class="eyebrow">0415 ｜ 企劃提案與設計總監報告</div>
+          <h1>合連富國段．品牌與行銷策略</h1>
+          <p>以珍珠意象串連藝文與捷運核心的極致美學提案</p>
+          <button class="scroll-cue" onclick="nextSlide()">開始互動導覽 ➔</button>
+        </div>
+      </header>
+
+    <section class="stage slide-unit" id="s1" data-idx="1">
+      <div class="sec-head">
+        <div class="eyebrow">SECTION 01</div>
+        <h2>簡報架構與核心主軸</h2>
+        <p>全案從品牌定位、基地優勢到市場行銷的完美佈局</p>
+      </div>
+      <div class="cards-grid">
+        <div class="card hover-lift">
+          <div class="num-tag">01</div>
+          <h3 class="col-h">重點 01</h3>
+          <p class="card-p">01 珍珠意象：品牌核心哲學</p>
+        </div>
+        <div class="card hover-lift">
+          <div class="num-tag">02</div>
+          <h3 class="col-h">重點 02</h3>
+          <p class="card-p">02 地王核心：藝文生活與G12捷運樞紐</p>
+        </div>
+        <div class="card hover-lift">
+          <div class="num-tag">03</div>
+          <h3 class="col-h">重點 03</h3>
+          <p class="card-p">03 建築美學：30席稀有珍品與大師規劃</p>
+        </div>
+        <div class="card hover-lift">
+          <div class="num-tag">04</div>
+          <h3 class="col-h">重點 04</h3>
+          <p class="card-p">04 案名策略：合連明珠與行銷物料完整佈局</p>
+        </div></div>
+    </section>
+
+    <section class="stage slide-unit" id="s2" data-idx="2">
+      <div class="sec-head">
+        <div class="eyebrow">SECTION 02</div>
+        <h2>品牌核心｜珍珠哲學</h2>
+        <p>微小核心在歲月與環境中層疊包覆，成就圓滿</p>
+      </div>
+      <div class="split"><div class="card"><ul class="blist"><li>住宅就像顆精心孕育的珍珠，點滴層疊包覆</li><li>六大核心價值：圓滿、尊貴、光芒、串連、核心、傳承</li><li>完美融合土地包容與時間淬鍊的尊榮禮物</li></ul></div><div class="card card-warm" style="display:flex;align-items:center;justify-content:center;min-height:240px;text-align:center;"><div><div class="eyebrow">KEY HIGHLIGHT</div><h3 style="font-size:clamp(20px,2.4vw,28px);color:var(--primary);">品牌核心｜珍珠哲學</h3></div></div></div>
+    </section>
+
+    <section class="stage slide-unit" id="s3" data-idx="3">
+      <div class="sec-head">
+        <div class="eyebrow">SECTION 03</div>
+        <h2>地段優勢｜生活與交通雙核心</h2>
+        <p>中正藝文圈交匯，G12捷運站500米迅捷通達</p>
+      </div>
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="ring-wrap">
+            <svg viewBox="0 0 132 132"><circle class="ring-bg" cx="66" cy="66" r="56"/><circle class="ring-fg" data-pct="100" cx="66" cy="66" r="56"/></svg>
+            <div class="ring-val" data-raw="500米">500米</div>
+          </div>
+          <strong>距G12捷運站距離</strong>
+        </div>
+        <div class="metric-card">
+          <div class="ring-wrap">
+            <svg viewBox="0 0 132 132"><circle class="ring-bg" cx="66" cy="66" r="56"/><circle class="ring-fg" data-pct="1.6" cx="66" cy="66" r="56"/></svg>
+            <div class="ring-val" data-raw="1.6km">1.6km</div>
+          </div>
+          <strong>直上國道1號交流道</strong>
+        </div>
+        <div class="metric-card">
+          <div class="ring-wrap">
+            <svg viewBox="0 0 132 132"><circle class="ring-bg" cx="66" cy="66" r="56"/><circle class="ring-fg" data-pct="30" cx="66" cy="66" r="56"/></svg>
+            <div class="ring-val" data-raw="30席">30席</div>
+          </div>
+          <strong>全案極稀有珍藏戶數</strong>
+        </div></div><div class="card card-warm" style="margin-top:20px;"><ul class="blist"><li>下樓遇全聯，南平、經國、南崁商圈交匯共融</li><li>G12蘆興埤站步行500米，第一階段優先通車</li><li>1.6公里直上國道1號，光速奔馳難掩鋒芒</li></ul></div>
+    </section>
+
+    <section class="stage slide-unit" id="s4" data-idx="4">
+      <div class="sec-head">
+        <div class="eyebrow">SECTION 04</div>
+        <h2>全方位機能｜繁華與智識兼具</h2>
+        <p>頂級文教、休閒娛樂與日常採買一次到位</p>
+      </div>
+      <div class="cards-grid">
+        <div class="card hover-lift">
+          <div class="num-tag">01</div>
+          <h3 class="col-h">藝文生活圈</h3>
+          <p class="card-p">桃園圖書總館與桃知道威秀影城，打造1.6萬坪文藝新生活地標。</p>
+        </div>
+        <div class="card hover-lift">
+          <div class="num-tag">02</div>
+          <h3 class="col-h">智識領航學區</h3>
+          <p class="card-p">莊敬國小250米散步即達，免跨學區寄戶口，贏在起跑點。</p>
+        </div>
+        <div class="card hover-lift">
+          <div class="num-tag">03</div>
+          <h3 class="col-h">富足生活機能</h3>
+          <p class="card-p">中茂新天地、預計2027營運京站廣場及家樂福商圈環繞。</p>
+        </div></div>
+    </section>
+
+    <section class="stage slide-unit" id="s5" data-idx="5">
+      <div class="sec-head">
+        <div class="eyebrow">SECTION 05</div>
+        <h2>建築美學｜大師手筆與稀有規劃</h2>
+        <p>特聘豪宅推手呂文程建築師，演繹歐洲皇室美學</p>
+      </div>
+      <div class="split"><div class="card card-warm" style="display:flex;align-items:center;justify-content:center;min-height:240px;text-align:center;"><div><div class="eyebrow">KEY HIGHLIGHT</div><h3 style="font-size:clamp(20px,2.4vw,28px);color:var(--primary);">建築美學｜大師手筆與稀有規劃</h3></div></div><div class="card"><ul class="blist"><li>量少質精僅30席（含店面1席），戶戶珍貴</li><li>規劃20坪1+1房、22~24坪2房，邊間雙面採光</li><li>融合新古典氣質與現代輕奢，迎賓大廳極致尊榮</li></ul></div></div>
+    </section>
+
+    <section class="stage slide-unit" id="s6" data-idx="6">
+      <div class="sec-head">
+        <div class="eyebrow">SECTION 06</div>
+        <h2>案名策略與識別系統</h2>
+        <p>以「合連明珠」為核心，點亮城市門戶新光芒</p>
+      </div>
+      
+      <div class="tabs">
+        <button class="tab-btn active" onclick="toggleCompare(6,'all',this)">並列對照</button>
+        <button class="tab-btn" onclick="toggleCompare(6,'left',this)">聚焦：案名主副建議</button>
+        <button class="tab-btn" onclick="toggleCompare(6,'right',this)">聚焦：行銷視覺應用</button>
+      </div>
+      <div class="split" id="cmp-6">
+        <div class="card cmp-left"><h3 class="col-h">案名主副建議</h3><ul class="blist"><li>主建議：【合連明珠】以明珠大勢點亮城市門戶</li><li>次建議：【合連大川】海納百川匯聚萬物能量</li><li>次建議：【合連 珍藏】印證珍珠價值連城稀有珍貴</li><li>次建議：【合連薈】美好事物相合匹配薈集共聚</li></ul></div>
+        <div class="card card-warm cmp-right"><h3 class="col-h accent">行銷視覺應用</h3><ul class="blist"><li>圍籬視覺：中正藝文圈．G12核心珍席</li><li>數位廣告：GDN網路廣告與FB預約宣傳</li><li>實體物料：名片、合約書、公文封、提袋、瓶裝水</li><li>正式POP：強勢突顯20-24坪核心優勢</li></ul></div>
+      </div>
+    </section>
+
+      <footer class="closing slide-unit" id="s7" data-idx="7">
+        <div class="eyebrow">THANK YOU</div>
+        <h2>圓滿相遇．共創價值</h2>
+        <p>中正藝文圈．G12核心珍席，期待與您完美相見</p>
+        <div class="closing-tags"><div class="closing-tag">三心六線路網，以本案為核心延伸迴旋</div><div class="closing-tag">收藏全城最閃耀的明珠，見證圓滿價值</div><div class="closing-tag">合連建設 誠摯邀請</div></div>
+      </footer>
+
+<div class="deck-bar">
+  <button class="deck-btn" id="modeBtn" onclick="toggleMode()">📜 長捲動</button>
+  <div class="deck-bar-mid">
+    <button class="deck-btn" onclick="prevSlide()">◀ 上頁</button>
+    <span class="deck-page" id="pageInfo">1 / 8</span>
+    <button class="deck-btn primary" onclick="nextSlide()">下頁 ▶</button>
+  </div>
+  <span class="deck-hint">點空白處 / 左右滑動 / 簡報筆皆可換頁</span>
+</div>
+
+<script>
+const slides = Array.from(document.querySelectorAll('.slide-unit'));
+let cur = 0, isDeck = true;
+
+function toggleFS() {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+  else document.exitFullscreen?.();
+}
+
+function toggleCompare(idx, mode, btn) {
+  btn.parentElement.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const wrap = document.getElementById('cmp-' + idx);
+  if (!wrap) return;
+  wrap.querySelector('.cmp-left').classList.toggle('dim-col', mode === 'right');
+  wrap.querySelector('.cmp-right').classList.toggle('dim-col', mode === 'left');
+}
+
+function animateSlide(idx) {
+  const sl = slides[idx];
+  if (!sl) return;
+  sl.querySelectorAll('.ring-fg').forEach(c => {
+    c.style.transition = 'none'; c.style.strokeDashoffset = 352; c.getBoundingClientRect();
+    c.style.transition = 'stroke-dashoffset 1.2s cubic-bezier(.22,1,.36,1)';
+    c.style.strokeDashoffset = 352 * (1 - (parseFloat(c.dataset.pct) || 80) / 100);
+  });
+}
+
+function goSlide(idx) {
+  cur = Math.max(0, Math.min(slides.length - 1, idx));
+  if (!isDeck) { slides[cur].scrollIntoView({ behavior: 'smooth' }); return; }
+  slides.forEach((s, i) => {
+    s.classList.toggle('active-slide', i === cur);
+    s.classList.toggle('prev-slide', i < cur);
+    if (i === cur) s.scrollTop = 0;
+  });
+  document.getElementById('pageInfo').textContent = (cur + 1) + ' / ' + slides.length;
+  animateSlide(cur);
+}
+function nextSlide() { goSlide(cur + 1); }
+function prevSlide() { goSlide(cur - 1); }
+
+function toggleMode() {
+  isDeck = !isDeck;
+  document.body.classList.toggle('deck-mode', isDeck);
+  document.getElementById('modeBtn').textContent = isDeck ? '📜 長捲動' : '🎞️ 逐頁播';
+  if (isDeck) goSlide(cur);
+  else { slides.forEach(s => s.classList.remove('active-slide', 'prev-slide')); slides[cur].scrollIntoView(); }
+}
+
+document.addEventListener('click', e => {
+  if (!isDeck) return;
+  if (e.target.closest('button, a, nav, .deck-bar, .tab-btn, .map-box')) return;
+  nextSlide();
+});
+document.addEventListener('keydown', e => {
+  if (!isDeck) return;
+  if (['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)) { e.preventDefault(); nextSlide(); }
+  else if (['ArrowLeft','ArrowUp','PageUp'].includes(e.key)) { e.preventDefault(); prevSlide(); }
+});
+let tx = 0, ty = 0;
+document.addEventListener('touchstart', e => { if (isDeck && e.touches.length) { tx = e.touches[0].clientX; ty = e.touches[0].clientY; } }, { passive: true });
+document.addEventListener('touchend', e => {
+  if (!isDeck || !e.changedTouches.length) return;
+  const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+  if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.2) { dx < 0 ? nextSlide() : prevSlide(); }
+}, { passive: true });
+
+document.body.classList.add('deck-mode');
+goSlide(0);
+</script>
+</body></html>
